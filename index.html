@@ -1,0 +1,2542 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Mi Teleférico: series de tiempo (Capítulo 4)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=Fraunces:wght@600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #edf2f7;
+  --cd: #fff;
+  --tx: #1b2a3a;
+  --mu: #5b6b7c;
+  --bd: #d5dee8;
+  --ac: #12507f;
+  --ac2: #d9730d;
+  --sb: #13365a;
+  --hd: #0f2d4a;
+  --cb: #0f2d4a;
+  --ct: #e4eef8;
+  --rojo: #d93a35;
+  --amar: #f2b705;
+  --verde: #2e9e5b;
+  --mora: #7b3fa0;
+  --nara: #f08a1c;
+  --azul: #1f4fa3;
+  --cele: #3aa9e0;
+  --hh: calc(68px + env(safe-area-inset-top, 0px));
+  --sw: 236px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1722;
+    --cd: #13202e;
+    --tx: #e6eef6;
+    --mu: #9fb2c5;
+    --bd: #26384b;
+    --ac: #5fb0e8;
+    --ac2: #f2a24b;
+    --sb: #0f2d4a;
+    --hd: #0a2038;
+    --cb: #08131d;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1722;
+  --cd: #13202e;
+  --tx: #e6eef6;
+  --mu: #9fb2c5;
+  --bd: #26384b;
+  --ac: #5fb0e8;
+  --ac2: #f2a24b;
+  --sb: #0f2d4a;
+  --hd: #0a2038;
+  --cb: #08131d;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--tx);
+  font:
+    16px/1.6 "IBM Plex Sans",
+    system-ui,
+    sans-serif;
+}
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--hh);
+  padding: env(safe-area-inset-top, 0px) 22px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--hd);
+  border-bottom: 1px solid var(--bd);
+  z-index: 30;
+}
+header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--rojo) 0 14.28%,
+    var(--amar) 0 28.56%,
+    var(--verde) 0 42.84%,
+    var(--mora) 0 57.12%,
+    var(--nara) 0 71.4%,
+    var(--azul) 0 85.68%,
+    var(--cele) 0
+  );
+}
+header svg {
+  flex: none;
+  width: 64px;
+  height: 40px;
+}
+header h1 {
+  margin: 0;
+  font:
+    600 1.45rem/1.2 "Fraunces",
+    Georgia,
+    serif;
+  color: var(--tx);
+}
+header p {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  color: var(--mu);
+}
+aside {
+  position: fixed;
+  top: var(--hh);
+  bottom: 0;
+  left: 0;
+  width: var(--sw);
+  padding: 18px 14px;
+  background: var(--sb);
+  border-right: 1px solid var(--bd);
+  overflow-y: auto;
+  z-index: 20;
+}
+aside a {
+  display: block;
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-left: 4px solid var(--c);
+  border-radius: 0 8px 8px 0;
+  color: var(--tx);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+aside a:hover {
+  background: var(--cd);
+}
+aside a.on {
+  background: var(--cd);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--bd);
+}
+main {
+  margin-left: var(--sw);
+  padding: calc(var(--hh) + 14px) 28px 40px;
+}
+section.act {
+  display: block;
+}
+section {
+  display: none;
+  background: var(--cd);
+  border: 1px solid var(--bd);
+  border-top: 4px solid var(--c);
+  border-radius: 10px;
+  padding: 20px;
+  margin: 18px 0;
+  scroll-margin-top: calc(var(--hh) + 14px);
+}
+h2 {
+  margin: 0 0 4px;
+  font:
+    600 1.4rem/1.3 "Fraunces",
+    Georgia,
+    serif;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+h2::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 24px;
+  border-radius: 3px;
+  background: var(--c);
+}
+h3 {
+  margin: 18px 0 6px;
+  font-size: 1.02rem;
+}
+.sub {
+  color: var(--mu);
+  margin: 0 0 14px;
+}
+.ch {
+  position: relative;
+  height: clamp(300px, 46vh, 480px);
+  margin: 10px 0;
+}
+.ch.s {
+  height: 210px;
+  margin: 4px 0;
+}
+.fm {
+  background: var(--bg);
+  border-left: 4px solid var(--c);
+  padding: 10px 14px;
+  margin: 10px 0;
+  overflow-x: auto;
+  font-size: 0.95rem;
+}
+.it {
+  border-left: 4px solid var(--c);
+  padding: 6px 14px;
+  margin: 12px 0;
+  background: var(--bg);
+}
+.kp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+.k {
+  flex: 1 1 150px;
+  border: 1px solid var(--bd);
+  border-left: 4px solid var(--c);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--cd);
+}
+.k span {
+  display: block;
+  color: var(--mu);
+  font-size: 0.82rem;
+}
+.k b {
+  font-size: 1.15rem;
+}
+.k.w b {
+  color: var(--ac2);
+}
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 14px 4px 0;
+  font-size: 0.92rem;
+}
+input,
+select,
+textarea,
+button {
+  font: inherit;
+  color: var(--tx);
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+textarea {
+  width: 100%;
+  height: 80px;
+  font-size: 0.82rem;
+}
+button {
+  cursor: pointer;
+  background: var(--ac);
+  color: #fff8f0;
+  border-color: var(--ac);
+  padding: 6px 14px;
+}
+button.g {
+  background: none;
+  color: var(--ac);
+}
+input[type="range"] {
+  padding: 0;
+  width: 120px;
+  accent-color: var(--ac);
+}
+input[type="number"],
+input[type="text"] {
+  width: 130px;
+}
+table {
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin: 8px 0;
+}
+td,
+th {
+  border: 1px solid var(--bd);
+  padding: 3px 9px;
+  text-align: right;
+}
+th {
+  background: var(--bg);
+  border-bottom: 2px solid var(--c);
+}
+.sc {
+  overflow-x: auto;
+}
+pre {
+  background: var(--cb);
+  color: var(--ct);
+  padding: 12px;
+  border-radius: 8px;
+  overflow: auto;
+  font-size: 0.8rem;
+  max-height: 300px;
+  margin: 6px 0;
+}
+.na {
+  color: var(--mu);
+  padding: 12px;
+  border: 1px dashed var(--bd);
+  border-radius: 8px;
+}
+:focus-visible {
+  outline: 2px solid var(--ac2);
+  outline-offset: 2px;
+}
+@media (max-width: 820px) {
+  header p {
+    display: none;
+  }
+  header svg {
+    width: 48px;
+  }
+  header h1 {
+    font-size: 1.15rem;
+  }
+  aside {
+    top: var(--hh);
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    display: flex;
+    overflow-x: auto;
+    padding: 6px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--bd);
+  }
+  aside a {
+    flex: none;
+    margin: 0 4px;
+    border-left: 0;
+    border-bottom: 4px solid var(--c);
+    border-radius: 6px 6px 0 0;
+    white-space: nowrap;
+    padding: 6px 10px;
+  }
+  main {
+    margin-left: 0;
+    padding-top: calc(var(--hh) + 58px);
+  }
+  section {
+    scroll-margin-top: calc(var(--hh) + 58px);
+  }
+}
+.hl {
+  background: #f3d98a;
+  color: #2f2a22;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.eq {
+  font-size: 1.35rem;
+  margin: 12px 0 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--bd);
+  border-left: 5px solid var(--c);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow-x: auto;
+}
+.eq2 {
+  color: var(--mu);
+  margin-bottom: 10px;
+}
+.pr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px dashed var(--bd);
+  border-radius: 8px;
+}
+.res {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--ac);
+}
+.dp {
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0 0 14px;
+  background: var(--bg);
+}
+header {
+  background: var(--hd);
+  border-bottom: 0;
+}
+header h1 {
+  color: #fff;
+}
+header p {
+  color: #aec3d8;
+}
+aside {
+  background: var(--sb);
+  border-right: 0;
+}
+aside a {
+  color: #dbe6f1;
+}
+aside a:hover {
+  background: #ffffff14;
+}
+aside a.on {
+  background: #ffffff24;
+  color: #fff;
+  box-shadow: none;
+}
+section {
+  min-height: calc(100vh - var(--hh) - 28px);
+}
+.g2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 1100px) {
+  .g2 {
+    grid-template-columns: 1fr;
+  }
+}
+aside a small {
+  display: block;
+  color: #9fb6cc;
+  font-size: 0.78rem;
+}
+aside a.on small {
+  color: #cfe0f0;
+}
+.blk {
+  border: 1px solid var(--bd);
+  border-top: 4px solid var(--c);
+  border-radius: 8px;
+  padding: 2px 16px 10px;
+  background: var(--cd);
+}
+.blk h3 {
+  color: var(--tx);
+}
+.it p {
+  margin: 6px 0;
+}
+.ch.s {
+  height: 240px;
+}
+.g2 {
+  margin: 8px 0;
+}
+td.xx {
+  color: var(--mu);
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+.pr input[type="number"] {
+  width: 90px;
+}
+.pr .sub {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.86rem;
+}
+.gd {
+  max-height: 520px;
+  overflow: auto;
+  margin: 10px 0;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: var(--cd);
+}
+.gd table {
+  width: 100%;
+  min-width: 900px;
+  margin: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.gd th,
+.gd td {
+  padding: 2px;
+  border: 0;
+  border-right: 1px solid var(--bd);
+  border-bottom: 1px solid var(--bd);
+}
+.gd thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--bg);
+  border-bottom: 2px solid var(--c);
+  text-align: center;
+  padding: 5px 2px;
+}
+.gd tbody th {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--bg);
+  text-align: center;
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--bd);
+}
+.gd thead th:first-child {
+  left: 0;
+  z-index: 3;
+}
+.gd td input {
+  width: 100%;
+  min-width: 74px;
+  padding: 4px 2px;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.gd td input:hover {
+  border-color: var(--bd);
+}
+.gd td input:focus {
+  border-color: var(--ac);
+  background: var(--bg);
+}
+.gd td input.bad {
+  border-color: var(--rojo);
+  background: #d93a3526;
+}
+.gd tbody th input {
+  width: 64px;
+  padding: 3px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.gd td.tot {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--bg);
+  padding: 2px 8px;
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+#dp_s2 .gd thead th:last-child {
+  right: 0;
+  z-index: 3;
+}
+.msg {
+  margin: 6px 0;
+  font-size: 0.9rem;
+}
+.msg:empty {
+  display: none;
+}
+.msg.err {
+  color: var(--rojo);
+  font-weight: 600;
+}
+.msg.av {
+  color: var(--ac2);
+}
+.dp .sub {
+  font-size: 0.86rem;
+  margin: 6px 0 10px;
+}
+.rp .blk {
+  margin: 16px 0;
+  padding: 6px 18px 14px;
+}
+.rp h4 {
+  margin: 16px 0 4px;
+  font-size: 0.95rem;
+}
+.rp .ch {
+  height: 280px;
+}
+.rp li {
+  margin: 5px 0;
+}
+.rp table {
+  width: 100%;
+}
+@media print {
+  :root:root:root {
+    --bg: #fff;
+    --cd: #fff;
+    --tx: #1b2a3a;
+    --mu: #5b6b7c;
+  }
+  header,
+  aside {
+    display: none;
+  }
+  main {
+    margin: 0;
+    padding: 0;
+  }
+  section {
+    min-height: 0;
+    border: 0;
+    padding: 0;
+    margin: 0;
+  }
+  .rp canvas {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  .rp .ch {
+    height: auto;
+  }
+  .rp .ch,
+  .rp table,
+  .rp .k,
+  .rp li {
+    break-inside: avoid;
+  }
+  .rp h3,
+  .rp h4 {
+    break-after: avoid;
+  }
+}
+.aj {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.aj small {
+  display: block;
+  font-weight: 400;
+  color: var(--mu);
+  font-size: 0.72rem;
+}
+#t3 table {
+  font-size: 0.78rem;
+}
+#t3 td,
+#t3 th {
+  padding: 3px 4px;
+  white-space: nowrap;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-basis: 100%;
+}
+.chips button {
+  padding: 2px 10px;
+  font-size: 0.85rem;
+}
+.dl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 12px;
+}
+.dl .msg {
+  margin: 0;
+}
+</style>
+</head>
+<body>
+<header><svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 8Q32 22 62 8" fill="none" stroke="#cfe0f0" stroke-width="2"/><g stroke="#cfe0f0" stroke-width="1.5"><path d="M14 13v7M32 15v7M50 13v7"/></g><rect x="9" y="20" width="10" height="9" rx="2" fill="#d93a35"/><rect x="27" y="22" width="10" height="9" rx="2" fill="#f2b705"/><rect x="45" y="20" width="10" height="9" rx="2" fill="#2e9e5b"/></svg><div><h1>Mi Teleférico: Pasajeros en el tiempo</h1><p>Modelos de Regresion de Series de Tiempo - DAT 262 Procesos Estocásticos y Series de Tiempo. Caso de estudio: La Paz – El Alto, Capítulo 4</p></div></header>
+<aside><a href="#s3" style="--c:var(--verde)">1. Análisis descriptivo<small>Medias móviles</small></a><a href="#s2" style="--c:var(--amar)">2. Análisis inferencial<small>Tendencia lineal</small></a><a href="#s5" style="--c:var(--nara)">3. Análisis predictivo<small>Suavizamiento exponencial</small></a><a href="#s6" style="--c:var(--azul)">4. Análisis diagnóstico<small>Descomposición STL</small></a><a href="#s7" style="--c:var(--rojo)">5. Resumen de resultados<small>Síntesis y conclusiones</small></a></aside>
+<main>
+<section id="s2" style="--c:var(--amar)"><h2>2. Análisis inferencial</h2><p class="sub">A partir de los años observados se concluye cómo crece el teleférico y qué tan confiable es proyectar ese crecimiento. Se usa la tendencia lineal, excluyendo los años atípicos de la pandemia.</p><div id="dp_s2"></div>
+<div class="pr"><label>Años a excluir <input id="ex" type="text" value="2020, 2021"></label><label>Año a estimar (x) <input id="px" type="number" value="2026"></label><div class="res" id="pyv"></div></div>
+<div id="tr"></div><div class="ch"><canvas id="c2"></canvas></div><h3>Proyección de los próximos años</h3><div class="sc" id="tp"></div><div class="it" id="i2"></div></section>
+<section id="s3" style="--c:var(--verde)"><h2>1. Análisis descriptivo</h2><p class="sub">Describe el comportamiento mensual del teleférico con medias móviles: suaviza la serie para ver la tendencia y calcula el índice estacional de cada mes.</p><div id="dp_s3"></div>
+<div class="pr"><b>Meses anormales</b><label>Mes <select id="am"></select></label><label>Año <input id="ay" type="number" value="2020"></label><button id="aadd" type="button">Añadir mes</button><div class="chips" id="chips" aria-live="polite"></div><p class="sub" id="aex"></p></div>
+<div class="na" id="n3" hidden>Esta sección requiere al menos 36 meses de datos.</div><div id="b3"><div class="kp" id="k3"></div>
+<h3>Serie mensual y tendencia</h3><div class="ch"><canvas id="c3"></canvas></div><div class="it" id="i3t"></div>
+<h3>Patrón estacional</h3><div class="sc" id="t3"></div><h3>Índices estacionales por mes (miles de pasajeros)</h3><div class="ch s"><canvas id="c3b"></canvas></div><div class="it" id="i3"></div></div></section>
+<section id="s5" style="--c:var(--nara)"><h2>3. Análisis predictivo</h2><p class="sub">Pronostica los próximos 12 meses con suavizamiento exponencial de Holt–Winters, el método que captura a la vez el nivel, la tendencia y la estacionalidad de los datos.</p><div id="dp_s5"></div>
+<div class="na" id="n5" hidden>Se necesitan al menos 24 meses de datos.</div><div id="b5">
+<label>α (nivel) <input type="range" id="ha" min=".05" max=".95" step=".05" value=".4"><b id="hav"></b></label><label>β (tendencia) <input type="range" id="hb" min=".05" max=".95" step=".05" value=".1"><b id="hbv"></b></label><label>γ (estacionalidad) <input type="range" id="hg" min=".05" max=".95" step=".05" value=".3"><b id="hgv"></b></label>
+<button class="g" id="opt">Elegir (α, β, γ) que minimizan el error cuadrático</button>
+<div class="kp" id="k5"></div><h3>Ajuste y pronóstico</h3><div class="ch"><canvas id="c5"></canvas></div><div class="it" id="i5a"></div>
+<h3>Próximos 12 meses frente a los últimos 12</h3><div class="g2"><div class="ch s"><canvas id="c5b"></canvas></div><div class="sc" id="t5"></div></div><div class="it" id="i5b"></div>
+</div></section>
+<section id="s6" style="--c:var(--azul)"><h2>4. Análisis diagnóstico</h2><p class="sub">Separa la serie en tendencia, estacionalidad y residuo para explicar qué hay detrás de las cifras y detectar los meses que no siguen el patrón (STL).</p><div id="dp_s6"></div>
+<div class="na" id="n6" hidden>Esta sección requiere al menos 36 meses de datos.</div><div id="b6"><div class="kp" id="k6"></div><div class="g2"><div class="ch s"><canvas id="d0"></canvas></div><div class="ch s"><canvas id="d1"></canvas></div><div class="ch s"><canvas id="d2"></canvas></div><div class="ch s"><canvas id="d3"></canvas></div></div><div class="it" id="i6"></div><h3>Meses que no siguen el patrón</h3><div class="sc" id="t6"></div>
+</div></section>
+<section id="s7" style="--c:var(--rojo)"><h2>5. Resumen de resultados</h2><p class="sub">Informe detallado de los análisis descriptivo, inferencial y predictivo: cifras, tablas, gráficas, conclusiones y uso para la toma de decisiones. Se actualiza con los datos de cada sección.</p><div class="dl"><button type="button" id="dlr">Descargar reporte (PDF)</button><div class="msg err" id="dlm" role="status"></div></div><div id="sm"></div></section>
+</main>
+<script>
+/* ===== DATOS BASE ===== */
+const MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const RAW = [
+  [
+    2875871, 1909136, 2148755, 2033843, 2036254, 1856283, 2325043, 2038101, 1984551, 1831968,
+    1983313, 2365464,
+  ],
+  [
+    2406340, 1766289, 2145872, 2050378, 2258578, 2217564, 2819244, 2581647, 2496895, 2246836,
+    2343239, 2628939,
+  ],
+  [
+    2634447, 2186931, 3441877, 3036524, 3168428, 3110542, 3837418, 3307888, 3468636, 4701150,
+    4483450, 4690262,
+  ],
+  [
+    4726284, 4293284, 4714270, 5342353, 5099801, 5057287, 5996021, 5848773, 5876090, 7590822,
+    7046371, 7824825,
+  ],
+  [
+    7201663, 6605147, 7931926, 7972328, 8519169, 7677793, 8503567, 8975735, 8241153, 9293965,
+    7281128, 8638618,
+  ],
+  [7837699, 6883608, 4500351, 0, 0, 1983409, 1747038, 1768397, 3133091, 4043339, 3794175, 5202038],
+  [
+    4303797, 3367891, 4160210, 3886775, 4236837, 3882301, 4583196, 4653796, 4739889, 4923414,
+    4792492, 5861066,
+  ],
+  [
+    4531151, 4332291, 5399855, 5492305, 5836931, 5536867, 5258635, 5717030, 5878957, 6859843,
+    5347119, 6166895,
+  ],
+  [
+    5135201, 5222170, 7196339, 6178889, 5652518, 5323523, 6134380, 6305882, 6280083, 6408763,
+    6403282, 6683925,
+  ],
+  [
+    6024810, 6074966, 6322768, 6750402, 6846936, 6196071, 6740552, 6778234, 6181869, 6899289,
+    6407335, 7116919,
+  ],
+  [
+    6207139, 6089393, 7255613, 7791893, 7939287, 7401606, 7262670, 7102303, 7354909, 7727884,
+    6922487, 8617023,
+  ],
+];
+/* ===== UTILIDADES GENERALES ===== */
+const $ = (i) => document.getElementById(i),
+  f = (v, d = 2) => v.toFixed(d),
+  sum = (a) => a.reduce((p, c) => p + c, 0),
+  mean = (a) => sum(a) / a.length,
+  kp = (l, v, w) => `<div class="k${w ? " w" : ""}"><span>${l}</span><b>${v}</b></div>`;
+/* Meses anormales (clave = año*12 + mes con Ene = 0). Por defecto: Mar a Ago 2020 */
+const ANOM0 = [2, 3, 4, 5, 6, 7].map((m) => 2020 * 12 + m),
+  r2 = (v) => (Math.sign(v) * Math.round(Math.abs(v) * 100 + 1e-7)) / 100,
+  nomClave = (c) =>
+    ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][c % 12] +
+    " " +
+    Math.floor(c / 12);
+let ANOM = new Set(ANOM0),
+  X = [],
+  mode = "m",
+  y0 = 2015,
+  P = 12,
+  n = 0,
+  CH = {};
+const yr = (i) => y0 + (mode == "m" ? Math.floor(i / 12) : i),
+  lab = (i) => (mode == "m" ? MES[i % 12] + " " + yr(i) : "" + yr(i)),
+  L = (k) => Array.from({ length: k }, (_, i) => lab(i));
+const cs = getComputedStyle(document.documentElement);
+const TX = cs.getPropertyValue("--tx").trim() || "#1b2a3a";
+const AC = cs.getPropertyValue("--ac").trim() || "#12507f";
+Chart.defaults.color = cs.getPropertyValue("--mu").trim() || "#5b6b7c";
+Chart.defaults.borderColor = "rgba(90,110,130,.2)";
+Chart.defaults.font.family = '"IBM Plex Sans",system-ui,sans-serif';
+/* ===== GRÁFICOS (Chart.js) ===== */
+function mk(id, labels, ds, yt) {
+  if (CH[id]) CH[id].destroy();
+  CH[id] = new Chart($(id), {
+    type: "line",
+    data: {
+      labels,
+      datasets: ds.map((d) => ({
+        borderWidth: 2,
+        pointRadius: mode == "m" ? 0 : 3,
+        tension: 0,
+        ...d,
+      })),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: ds.length > 1, labels: { boxWidth: 14 } },
+        tooltip: {
+          callbacks: {
+            label: (c) => `${c.dataset.label}: ${c.parsed.y == null ? "—" : c.parsed.y.toFixed(2)}`,
+          },
+        },
+      },
+      scales: {
+        y: { title: { display: true, text: yt || "Millones de pasajeros" } },
+        x: { ticks: { maxTicksLimit: 12 } },
+      },
+    },
+  });
+}
+/* ===== SUAVIZADO EXPONENCIAL (Holt-Winters) Y MEDIDAS DE ERROR ===== */
+const sh = (a, b, ok) => {
+  $(a).hidden = ok;
+  $(b).hidden = !ok;
+};
+const hw = (x, a, b, g) => {
+  const p = 12,
+    l0 = mean(x.slice(0, p));
+  let l = l0,
+    bb = (mean(x.slice(p, 2 * p)) - l0) / p;
+  const S = x.slice(0, p).map((v) => v - l0),
+    fit = x.slice(0, p).map(() => null);
+  for (let t = p; t < x.length; t++) {
+    fit.push(l + bb + S[t - p]);
+    const ln = a * (x[t] - S[t - p]) + (1 - a) * (l + bb);
+    bb = b * (ln - l) + (1 - b) * bb;
+    S[t] = g * (x[t] - ln) + (1 - g) * S[t - p];
+    l = ln;
+  }
+  return { fit, l, b: bb, S, fc: (h) => l + h * bb + S[x.length - p + ((h - 1) % p)] };
+};
+const mape = (fit, from) => {
+  const e = [];
+  for (let t = from; t < n; t++)
+    if (X[t] > 0 && fit[t] != null) e.push((Math.abs(X[t] - fit[t]) / X[t]) * 100);
+  return mean(e);
+};
+const sse = (fit, from) => {
+  let s = 0;
+  for (let t = from; t < n; t++) if (fit[t] != null) s += (X[t] - fit[t]) ** 2;
+  return s;
+};
+/* ===== BÚSQUEDA DE PARÁMETROS, LOESS Y STL ===== */
+function grid(fn, k, from) {
+  let bs = 1e99,
+    bp = null;
+  const g = [];
+  for (let v = 0.05; v < 0.96; v += 0.05) g.push(+v.toFixed(2));
+  (function it(p) {
+    if (p.length == k) {
+      const e = sse(fn(...p).fit, from);
+      if (e < bs) {
+        bs = e;
+        bp = p;
+      }
+      return;
+    }
+    g.forEach((v) => it([...p, v]));
+  })([]);
+  return bp;
+}
+/* STL (Cleveland et al., 1990) con pesos de robustez. loessAt: regresión local lineal con pesos tricúbicos. */
+function loessAt(y, q, xs, l, r, rw) {
+  const N = y.length;
+  let d = Math.max(xs - l, r - xs);
+  if (q > N) d += Math.floor((q - N) / 2);
+  const w = [];
+  let a = 0;
+  for (let j = l; j <= r; j++) {
+    const u = Math.abs(j - xs);
+    let v = 0;
+    if (u <= 0.999 * d) {
+      v = u <= 0.001 * d ? 1 : (1 - (u / d) ** 3) ** 3;
+      if (rw) v *= rw[j];
+    }
+    w.push(v);
+    a += v;
+  }
+  if (a <= 0) return null;
+  for (let k = 0; k < w.length; k++) w[k] /= a;
+  if (d > 0) {
+    let c = 0;
+    const m = w.reduce((p, v, k) => p + v * (l + k), 0);
+    w.forEach((v, k) => (c += v * (l + k - m) ** 2));
+    if (Math.sqrt(c) > 0.001 * (N - 1)) {
+      const b = (xs - m) / c;
+      for (let k = 0; k < w.length; k++) w[k] *= b * (l + k - m) + 1;
+    }
+  }
+  return w.reduce((p, v, k) => p + v * y[l + k], 0);
+}
+function loess(y, q, rw) {
+  const N = y.length;
+  if (N < 2) return y.slice();
+  let l = 0,
+    r = Math.min(q, N) - 1;
+  const half = Math.floor((q + 1) / 2);
+  return y.map((v, i) => {
+    if (q < N && i + 1 > half && r !== N - 1) {
+      l++;
+      r++;
+    }
+    return loessAt(y, q, i, l, r, rw) ?? v;
+  });
+}
+function stl(y, p = 12, ns = 7, inner = 2, outer = 15) {
+  const N = y.length,
+    odd = (v) => {
+      v = Math.ceil(v);
+      return v % 2 ? v : v + 1;
+    },
+    nt = odd((1.5 * p) / (1 - 1.5 / ns)),
+    nl = odd(p),
+    ma = (a, k) =>
+      a.slice(0, a.length - k + 1).map((_, i) => a.slice(i, i + k).reduce((s, v) => s + v, 0) / k);
+  let T = Array(N).fill(0),
+    S = Array(N).fill(0),
+    rw = Array(N).fill(1);
+  for (let o = 0; o <= outer; o++) {
+    for (let it = 0; it < inner; it++) {
+      const d = y.map((v, i) => v - T[i]),
+        C = Array(N + 2 * p);
+      for (let j = 0; j < p; j++) {
+        const sub = d.filter((_, i) => i % p == j),
+          ws = rw.filter((_, i) => i % p == j),
+          k = sub.length,
+          sm = loess(sub, ns, ws),
+          a = loessAt(sub, ns, -1, 0, Math.min(ns, k) - 1, ws) ?? sm[0],
+          z = loessAt(sub, ns, k, Math.max(0, k - ns), k - 1, ws) ?? sm[k - 1];
+        [a, ...sm, z].forEach((v, m) => (C[m * p + j] = v));
+      }
+      const low = loess(ma(ma(ma(C, p), p), 3), nl);
+      S = y.map((_, i) => C[p + i] - low[i]);
+      T = loess(
+        y.map((v, i) => v - S[i]),
+        nt,
+        rw,
+      );
+    }
+    if (o < outer) {
+      const a = y.map((v, i) => Math.abs(v - T[i] - S[i])),
+        s = [...a].sort((u, v) => u - v),
+        lim = 3 * (s[Math.floor(N / 2)] + s[N - Math.floor(N / 2) - 1]);
+      rw = a.map((u) =>
+        lim == 0 || u <= 0.001 * lim ? 1 : u <= 0.999 * lim ? (1 - (u / lim) ** 2) ** 2 : 0,
+      );
+    }
+  }
+  return { T, S, E: y.map((v, i) => v - T[i] - S[i]) };
+}
+
+/* Tabla de datos: una fila por año y una columna por mes */
+/* ===== ENTRADA DE DATOS: TABLAS, LECTURA Y VALIDACIÓN ===== */
+const miles = (v) => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const valor = (s) => {
+  s = s.trim();
+  if (s === "") return null;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) return Number(s.replace(/[.,]/g, ""));
+  if (/^\d+([.,]\d+)?$/.test(s)) return Number(s.replace(",", "."));
+  return NaN;
+};
+const celdas = (k) => [...document.querySelectorAll(`#gb_${k} td input`)];
+const aviso = (k, t, c) => {
+  const e = $("e_" + k);
+  e.textContent = t || "";
+  e.className = "msg" + (c ? " " + c : "");
+};
+function leer(k) {
+  const inp = celdas(k),
+    v = inp.map((i) => valor(i.value)),
+    ini = Number($("y_" + k).value);
+  inp.forEach((i) => i.classList.remove("bad"));
+  if (!Number.isInteger(ini) || ini < 1900 || ini > 2200)
+    return { error: "Escribe un año inicial válido en la primera fila." };
+  const malas = v.map((x, i) => (Number.isNaN(x) ? i : -1)).filter((i) => i >= 0),
+    nom = (i) => MES[i % 12] + " " + (ini + Math.floor(i / 12));
+  if (malas.length) {
+    malas.forEach((i) => inp[i].classList.add("bad"));
+    return {
+      error: `Valor no válido en ${nom(malas[0])}: usa solo números (por ejemplo 2.875.871).`,
+    };
+  }
+  let fin = v.length - 1;
+  while (fin >= 0 && v[fin] == null) fin--;
+  if (fin < 0) return { error: "La tabla está vacía." };
+  const pri = v.findIndex((x) => x != null),
+    desde = k == "s2" && pri < 12 ? pri : 0,
+    vacio = v.slice(desde, fin + 1).indexOf(null);
+  if (vacio >= 0) {
+    const hueco = desde + vacio;
+    inp[hueco].classList.add("bad");
+    return {
+      error: `Falta el dato de ${nom(hueco)}. Solo pueden quedar vacíos ${k == "s2" ? "los primeros meses del primer año y " : ""}los meses finales; escribe 0 si no hubo operación.`,
+    };
+  }
+  return { ini, desde, v: v.slice(0, fin + 1) };
+}
+function use(k) {
+  const r = leer(k),
+    anual = k == "s2",
+    fallo = (t) => {
+      aviso(k, t + " Los resultados que se ven abajo no se han actualizado.", "err");
+      delete R[{ s2: "tr", s3: "ma", s5: "hw", s6: "stl" }[k]];
+      return false;
+    };
+  if (r.error) return fallo(r.error);
+  let v = r.v,
+    ini = r.ini,
+    nota = "";
+  if (anual) {
+    const aviso1 = (a, m) =>
+      `El año ${a} está incompleto (${m} de 12 meses) y no se usa en la tendencia. `;
+    if (r.desde) {
+      nota = aviso1(ini, Math.min(v.length, 12) - r.desde);
+      v = v.slice(12);
+      ini++;
+    }
+    const c = Math.floor(v.length / 12),
+      resto = v.length % 12;
+    if (resto) nota += aviso1(ini + c, resto);
+    v = Array.from({ length: c }, (_, i) => sum(v.slice(i * 12, i * 12 + 12)));
+  }
+  if (v.length < (anual ? 3 : 14))
+    return fallo(
+      anual
+        ? "Se necesitan al menos 3 años completos."
+        : "Se necesitan al menos 14 meses de datos.",
+    );
+  if (v.every((x) => x === 0)) return fallo("Todos los valores son cero.");
+  aviso(k, nota, "av");
+  mode = anual ? "a" : "m";
+  y0 = ini;
+  X = v.map((x) => x / 1e6);
+  n = X.length;
+  return true;
+}
+function totales(k) {
+  if (k != "s2") return;
+  document.querySelectorAll("#gb_s2 tr").forEach((tr) => {
+    const v = [...tr.querySelectorAll("td input")].map((i) => valor(i.value)),
+      llenos = v.filter((x) => x != null);
+    tr.querySelector(".tot").textContent = !llenos.length
+      ? "—"
+      : llenos.some(Number.isNaN)
+        ? "revisar"
+        : miles(sum(llenos)) + (llenos.length < 12 ? ` (${llenos.length} m)` : "");
+  });
+}
+function anios(k) {
+  const ini = Number($("y_" + k).value);
+  document.querySelectorAll(`#gb_${k} tr`).forEach((tr, i) => {
+    const a = ini ? ini + i : "";
+    if (i) tr.querySelector("th").textContent = a || "—";
+    tr.querySelectorAll("td input").forEach((c, j) =>
+      c.setAttribute("aria-label", `${MES[j]} ${a}`),
+    );
+  });
+}
+function fila(k, vals) {
+  const tb = $("gb_" + k),
+    tr = document.createElement("tr"),
+    primera = !tb.rows.length;
+  tr.innerHTML =
+    `<th>${primera ? `<input id="y_${k}" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Año inicial">` : ""}</th>` +
+    MES.map(
+      (_, j) =>
+        `<td><input type="text" inputmode="numeric" autocomplete="off" value="${vals && vals[j] != null ? miles(vals[j]) : ""}"></td>`,
+    ).join("") +
+    (k == "s2" ? '<td class="tot"></td>' : "");
+  tb.appendChild(tr);
+}
+function llenar(k, ini, v) {
+  $("gb_" + k).innerHTML = "";
+  for (let i = 0; i < Math.max(1, Math.ceil(v.length / 12)); i++)
+    fila(k, v.slice(i * 12, i * 12 + 12));
+  $("y_" + k).value = ini;
+  anios(k);
+  totales(k);
+  celdas(k).forEach((c) => c.classList.remove("bad"));
+  aviso(k);
+}
+/* Pegar desde Excel o texto: llena mes a mes desde la celda seleccionada */
+function pegar(k, e) {
+  const destino = e.target.closest("td input");
+  if (!destino) return;
+  const txt = (e.clipboardData || window.clipboardData).getData("text"),
+    vals = [];
+  txt.split(/[\r\n]+/).forEach((l) => {
+    let p = l.split(/\t|;|,\s+|\s+/).filter(Boolean);
+    if (!p.some((s) => /\d/.test(s))) return;
+    if (p.length == 13 && /^(19|20)\d\d$/.test(p[0])) p = p.slice(1);
+    p.forEach((s) => {
+      if (/,/.test(s) && Number.isNaN(valor(s))) vals.push(...s.split(",").filter(Boolean));
+      else vals.push(s);
+    });
+  });
+  if (vals.length < 2) return;
+  e.preventDefault();
+  const desde = celdas(k).indexOf(destino);
+  while (celdas(k).length < desde + vals.length) fila(k);
+  const c = celdas(k);
+  vals.forEach((s, i) => {
+    const x = valor(s);
+    c[desde + i].value = x == null || Number.isNaN(x) ? s : miles(x);
+  });
+  anios(k);
+  totales(k);
+  aviso(k, `Se pegaron ${vals.length} valores. Pulsa «Calcular».`, "av");
+}
+
+/* ===== RESULTADOS POR SECCIÓN (tendencia, media móvil, Holt-Winters, STL, resumen) ===== */
+const R = {},
+  TC = [
+    12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.16,
+    2.145, 2.131, 2.12, 2.11, 2.101, 2.093, 2.086, 2.08, 2.074, 2.069, 2.064, 2.06, 2.056, 2.052,
+    2.048, 2.045, 2.042,
+  ],
+  pc = (a, b) => (a / b - 1) * 100,
+  sg = (v, d = 2) => (v >= 0 ? "+" : "−") + f(Math.abs(v), d),
+  vr = (a) => {
+    const m = mean(a);
+    return mean(a.map((v) => (v - m) ** 2));
+  };
+const sinOp = () => X.map((v, i) => (v === 0 ? lab(i) : null)).filter(Boolean);
+/* Describe una tendencia: inicio, mayor caída (si supera 15%) y final */
+function trendTxt(T, i0, i1) {
+  let p = i0,
+    a = i0,
+    b = i0,
+    dd = 0;
+  for (let i = i0; i <= i1; i++) {
+    if (T[i] > T[p]) p = i;
+    const d = 1 - T[i] / T[p];
+    if (d > dd) {
+      dd = d;
+      a = p;
+      b = i;
+    }
+  }
+  const ini = `Entre ${lab(i0)} y ${lab(i1)} la tendencia `;
+  if (dd <= 0.15)
+    return (
+      ini + `pasó de ${f(T[i0], 2)} a ${f(T[i1], 2)} millones mensuales (${sg(pc(T[i1], T[i0]))}%).`
+    );
+  let s =
+    ini +
+    (a == i0
+      ? `partió de ${f(T[i0], 2)} millones mensuales`
+      : `pasó de ${f(T[i0], 2)} a ${f(T[a], 2)} millones mensuales (${lab(a)})`) +
+    `; luego cayó ${f(dd * 100)}%, hasta ${f(T[b], 2)} M en ${lab(b)}`;
+  if (b < i1)
+    s += `, y terminó en ${f(T[i1], 2)} M, un ${f(Math.abs(pc(T[i1], T[a])))}% por ${T[i1] >= T[a] ? "encima" : "debajo"} del nivel previo a la caída`;
+  return s + ".";
+}
+function ols(T, Y) {
+  const k = T.length,
+    tb = mean(T),
+    yb = mean(Y);
+  let sxy = 0,
+    sxx = 0,
+    syy = 0;
+  T.forEach((t, j) => {
+    sxy += (t - tb) * (Y[j] - yb);
+    sxx += (t - tb) ** 2;
+    syy += (Y[j] - yb) ** 2;
+  });
+  const b1 = sxy / sxx,
+    b0 = yb - b1 * tb,
+    e = syy - b1 * sxy,
+    df = k - 2,
+    s = Math.sqrt(e / df),
+    tc = df > 30 ? 1.96 : TC[df - 1];
+  return {
+    k,
+    yb,
+    b1,
+    b0,
+    r2: 1 - e / syy,
+    s,
+    tc,
+    seb: s / Math.sqrt(sxx),
+    pi: (t) => tc * s * Math.sqrt(1 + 1 / k + (t - tb) ** 2 / sxx),
+  };
+}
+
+function rTrend() {
+  if (!use("s2")) return;
+  const ex = $("ex")
+      .value.split(/[\s,;]+/)
+      .map(Number)
+      .filter(Boolean),
+    T = [],
+    Y = [];
+  X.forEach((v, i) => {
+    if (!ex.includes(yr(i))) {
+      T.push(i + 1);
+      Y.push(v);
+    }
+  });
+  if (T.length < 4) {
+    delete R.tr;
+    $("tr").innerHTML =
+      '<p class="na">Se necesitan al menos 4 observaciones tras excluir años.</p>';
+    return;
+  }
+  const m = ols(T, Y),
+    al = ols(
+      X.map((_, i) => i + 1),
+      X,
+    ),
+    x = +$("px").value || y0 + n,
+    last = y0 + n - 1,
+    yh = m.b0 + m.b1 * (x - y0 + 1),
+    pi = m.pi(x - y0 + 1),
+    a0 = m.b0 - m.b1 * (y0 - 1),
+    ab = Math.abs(m.b1),
+    ci = m.tc * m.seb,
+    sig = Math.abs(m.b1 / m.seb) > m.tc;
+  $("pyv").innerHTML =
+    `Ŷ(${x}) = ${f(yh, 2)} M <small>(intervalo de predicción 95%: ${f(yh - pi, 2)} a ${f(yh + pi, 2)} M)</small>`;
+  const num = (v, d) => (v < 0 ? "−" : "") + f(Math.abs(v), d),
+    t0 = x - y0 + 1;
+  $("tr").innerHTML =
+    `<div class="eq">Ŷ<sub>t</sub> = ${num(m.b0, 4)} <span class="hl">${m.b1 >= 0 ? "+" : "−"} ${f(ab, 4)}</span>·t <small>(t = año − ${y0 - 1}, así t = 1 es ${y0}; Ŷ en millones de pasajeros; en amarillo, la pendiente)</small></div><div class="eq2">Para ${x}: t = ${t0}, entonces Ŷ = ${num(m.b0, 4)} ${m.b1 >= 0 ? "+" : "−"} ${f(ab, 4)} × ${t0 < 0 ? "(" + num(t0, 0) + ")" : t0} = <b>${f(yh, 2)} M</b></div><div class="kp">${kp("Pendiente (M por año)", sg(m.b1))}${kp("R²", f(m.r2))}${kp("Error estándar residual", f(m.s, 2) + " M")}${kp("Años usados", m.k)}</div>`;
+  const ys = [];
+  for (let v = Math.min(y0, x); v <= Math.max(last + 3, x); v++) ys.push(v);
+  const ln = (v) => m.b0 + m.b1 * (v - y0 + 1);
+  mk("c2", ys, [
+    {
+      label: "Observado",
+      data: ys.map((v) => X[v - y0] ?? null),
+      borderColor: "#8fa1b3",
+      borderWidth: 1,
+      pointRadius: 3,
+    },
+    {
+      label: "Excluido",
+      data: ys.map((v) => (ex.includes(v) && X[v - y0] != null ? X[v - y0] : null)),
+      showLine: false,
+      pointRadius: 6,
+      backgroundColor: "#d93a35",
+    },
+    { label: "Recta ajustada", data: ys.map(ln), borderColor: AC, pointRadius: 0 },
+    {
+      label: "Límite superior 95%",
+      data: ys.map((v) => ln(v) + m.pi(v - y0 + 1)),
+      borderColor: "#d9730d",
+      borderDash: [4, 4],
+      borderWidth: 1,
+      pointRadius: 0,
+    },
+    {
+      label: "Límite inferior 95%",
+      data: ys.map((v) => ln(v) - m.pi(v - y0 + 1)),
+      borderColor: "#d9730d",
+      borderDash: [4, 4],
+      borderWidth: 1,
+      pointRadius: 0,
+    },
+    {
+      label: "Estimación x=" + x,
+      data: ys.map((v) => (v == x ? yh : null)),
+      showLine: false,
+      pointRadius: 8,
+      backgroundColor: "#f2b705",
+      borderColor: AC,
+    },
+  ]);
+  let t =
+    "<table><tr><th>Año</th><th>Estimación (M)</th><th>Límite inferior</th><th>Límite superior</th></tr>";
+  for (let v = last + 1; v <= last + 5; v++) {
+    const h = ln(v),
+      q = m.pi(v - y0 + 1);
+    t += `<tr><td>${v}</td><td><b>${f(h, 2)}</b></td><td>${f(h - q, 2)}</td><td>${f(h + q, 2)}</td></tr>`;
+  }
+  $("tp").innerHTML = t + "</table>";
+  const exIn = ex.filter((v) => v >= y0 && v <= last),
+    chg = Math.abs(m.b1 - al.b1) / Math.abs(al.b1);
+  $("i2").innerHTML =
+    `<p><b>Pendiente:</b> <span class="hl">β̂₁ = ${f(m.b1)}</span>. Por cada año adicional, el modelo estima ${m.b1 >= 0 ? "un aumento" : "una disminución"} de ${ab >= 1 ? f(ab, 2) + " millones de" : f(ab * 1000) + " mil"} pasajeros.</p><p><b>Calidad del ajuste:</b> la recta explica el ${f(m.r2 * 100)}% de la variación entre años usados, y los desvíos típicos son de ${f(m.s, 2)} millones (${f((m.s / m.yb) * 100)}% del promedio anual).</p><p><b>Estimación:</b> para ${x} se estima ${f(yh, 2)} millones, con un intervalo de predicción de ${f(yh - pi, 2)} a ${f(yh + pi, 2)}. ${pi > 0.25 * Math.abs(yh) ? "El intervalo es muy amplio, así que la cifra puntual debe leerse con mucha cautela. " : ""}${x > last ? "Es una extrapolación: supone que el crecimiento promedio continúa, y el intervalo se ensancha al alejarse de los datos." : x < y0 ? "Es una extrapolación hacia atrás." : "Es una estimación dentro del período observado."}</p><p><b>Efecto de excluir años:</b> ${exIn.length ? `con todos los años la pendiente es ${f(al.b1)} M por año (R² ${f(al.r2 * 100)}%); al excluir ${exIn.join(" y ")} es ${f(m.b1)} M por año (R² ${f(m.r2 * 100)}%). La pendiente ${chg < 0.1 ? "cambia poco" : "cambia de forma notable"}.${m.r2 < 0.7 ? " El R² sigue siendo bajo: una sola recta no describe bien todo el período, aun sin esos años." : ""}` : "no se excluyó ningún año de los datos."}</p>`;
+  R.tr = {
+    obs: X.map((v, i) => ({ a: yr(i), t: i + 1, v })),
+    b0: m.b0,
+    s: m.s,
+    y0,
+    last,
+    r2all: al.r2,
+    exIn,
+    proy: Array.from({ length: 5 }, (_, i) => {
+      const v = last + 1 + i,
+        y = ln(v),
+        q = m.pi(v - y0 + 1);
+      return { v, y, lo: y - q, hi: y + q };
+    }),
+    base: y0 + "–" + last,
+    ex,
+    k: m.k,
+    b1: m.b1,
+    ci: [m.b1 - ci, m.b1 + ci],
+    r2: m.r2,
+    sig,
+    x,
+    yh,
+    lo: yh - pi,
+    hi: yh + pi,
+    b1all: al.b1,
+  };
+}
+
+function rMA() {
+  if (!use("s3")) return;
+  const ok = n >= 36;
+  sh("n3", "b3", ok);
+  if (!ok) {
+    delete R.ma;
+    return;
+  }
+  const Tt = X.map((_, i) =>
+      i < 6 || i > n - 7 ? null : (X[i - 6] / 2 + sum(X.slice(i - 5, i + 6)) + X[i + 6] / 2) / 12,
+    ),
+    D = X.map((v, i) => (Tt[i] == null ? null : r2((v - Tt[i]) * 1000)));
+  /* No se usa un valor si su ventana (6 meses antes y 6 después) contiene un mes anormal */
+  const clave = (i) => yr(i) * 12 + (i % 12),
+    fuera = (i) => [...ANOM].some((a) => Math.abs(clave(i) - a) <= 6);
+  const indices = (filtrar) => {
+    const bk = Array.from({ length: 12 }, () => []);
+    D.forEach((d, i) => {
+      if (d != null && !(filtrar && fuera(i))) bk[i % 12].push(d);
+    });
+    if (bk.some((q) => !q.length)) return null;
+    const raw = bk.map((q) => r2(mean(q))),
+      adj = r2(mean(raw));
+    return { raw, adj, K: raw.map((v) => r2(v - adj)) };
+  };
+  const sel = indices(true),
+    { raw, adj, K } = sel || indices(false),
+    S = K.map((v) => v / 1000),
+    quitados = sel ? D.map((d, i) => (d != null && fuera(i) ? i : -1)).filter((i) => i >= 0) : [],
+    nx = quitados.length;
+  const tramos = quitados
+    .reduce((a, i) => {
+      const u = a[a.length - 1];
+      if (u && i == u[1] + 1) u[1] = i;
+      else a.push([i, i]);
+      return a;
+    }, [])
+    .map(([i, j]) => (i == j ? lab(i) : lab(i) + " a " + lab(j)))
+    .join("; ");
+  const anom = [...ANOM]
+    .sort((p, q) => p - q)
+    .map(nomClave)
+    .join(", ");
+  $("aex").innerHTML = !ANOM.size
+    ? "No hay meses anormales indicados: los índices usan todos los valores."
+    : !sel
+      ? "<b>Aviso:</b> con estos meses anormales algún mes del año se queda sin valores, por lo que se usan todos. Quita algún mes."
+      : nx
+        ? `<b>Meses que no se usan en los índices (calculados automáticamente):</b> ${tramos} (${nx} valores). Su media móvil, con 6 meses antes y 6 después, incluye algún mes anormal.`
+        : "Ningún valor calculado se ve afectado por esos meses.";
+  const hi = S.indexOf(Math.max(...S)),
+    lo = S.indexOf(Math.min(...S)),
+    mx = X.indexOf(Math.max(...X)),
+    mn = X.indexOf(Math.min(...X.filter((v) => v > 0))),
+    ti = 6,
+    tj = n - 7,
+    z = sinOp(),
+    tt = trendTxt(Tt, ti, tj);
+  $("k3").innerHTML =
+    kp("Pasajeros acumulados", f(sum(X)) + " M") +
+    kp("Promedio mensual", f(mean(X), 2) + " M") +
+    kp("Mes máximo", lab(mx) + " (" + f(X[mx], 2) + " M)") +
+    kp(
+      z.length ? "Mes mínimo con operación" : "Mes mínimo",
+      lab(mn) + " (" + f(X[mn], 2) + " M)",
+      1,
+    );
+  mk("c3", L(n), [
+    { label: "Serie mensual", data: X, borderColor: "#8fa1b3", borderWidth: 1 },
+    { label: "Tendencia (media móvil 2×12)", data: Tt, borderColor: AC, borderWidth: 3 },
+  ]);
+  $("i3t").innerHTML =
+    `<p>La media móvil 2×12 elimina el efecto de los meses y deja ver la tendencia. ${tt} No hay valores en los 6 primeros ni en los 6 últimos meses porque la media móvil necesita una ventana completa.</p>${z.length ? `<p>Meses sin pasajeros registrados: <b>${z.join(", ")}</b>. Corresponden a una interrupción del servicio, no a una demanda baja; se incluyen en el total, el promedio y la tendencia.</p>` : ""}`;
+  mk(
+    "c3b",
+    MES,
+    [
+      {
+        type: "bar",
+        label: "Índice estacional",
+        data: K,
+        backgroundColor: K.map((v) => (v >= 0 ? AC : "#d9730d")),
+      },
+    ],
+    "Miles de pasajeros",
+  );
+  const c = (v) => (v == null ? "—" : (v < 0 ? "−" : "") + f(Math.abs(v))),
+    M = Array.from({ length: Math.ceil(n / 12) }, (_, k) =>
+      MES.map((_, j) => {
+        const i = k * 12 + j;
+        return `<td${nx && D[i] != null && fuera(i) ? ' class="xx"' : ""}>${c(D[i] ?? null)}</td>`;
+      }).join(""),
+    );
+  $("t3").innerHTML =
+    `<p class="sub"><b>Componente estacional Sₜ = Xₜ − T̂ₜ</b> (miles de pasajeros).${nx ? " Los valores tachados no se usan en los índices." : ""}</p><table><tr><th>Año</th>${MES.map((m) => `<th>${m}</th>`).join("")}</tr>${M.map((r, k) => `<tr><td>${y0 + k}</td>${r}</tr>`).join("")}<tr><th>Promedio</th>${raw.map((v) => `<td>${c(v)}</td>`).join("")}<td class="aj">Ajuste: ${adj < 0 ? "−" : "+"}${f(Math.abs(adj))}<small>Ŝ = Promedio − Ajuste</small></td></tr><tr><th>Índice ajustado Ŝ</th>${K.map((v) => `<th>${c(v)}</th>`).join("")}</tr></table>`;
+  const cerca = r2(10 * mean(X)),
+    lista = (fn) => MES.filter((_, i) => fn(K[i])).join(", ") || "ninguno";
+  $("i3").innerHTML =
+    `<p><b>${MES[hi]}</b> es el mes más fuerte, con ${f(K[hi])} mil pasajeros sobre la tendencia, y <b>${MES[lo]}</b> el más débil, con ${f(-K[lo])} mil por debajo.</p><p><b>Sobre la tendencia:</b> ${lista((v) => v > cerca)}. <b>Por debajo:</b> ${lista((v) => v < -cerca)}. <b>Casi en la tendencia</b> (diferencia de hasta ${f(cerca)} mil): ${lista((v) => Math.abs(v) <= cerca)}.</p>`;
+  R.ma = {
+    n,
+    S,
+    exc: tramos,
+    anom,
+    anual: Array.from({ length: Math.ceil(n / 12) }, (_, i) => {
+      const s = X.slice(i * 12, i * 12 + 12);
+      return { y: y0 + i, t: sum(s), k: s.length };
+    }),
+    base: lab(0) + " a " + lab(n - 1),
+    total: sum(X),
+    avg: mean(X),
+    mx: lab(mx) + " (" + f(X[mx], 2) + " M)",
+    mn: lab(mn) + " (" + f(X[mn], 2) + " M)",
+    z,
+    tt,
+    nx,
+    hi: MES[hi],
+    lo: MES[lo],
+  };
+}
+
+function rHW() {
+  if (!use("s5")) return;
+  const ok = n >= 24;
+  sh("n5", "b5", ok);
+  if (!ok) {
+    delete R.hw;
+    return;
+  }
+  const a = +$("ha").value,
+    b = +$("hb").value,
+    g = +$("hg").value;
+  $("hav").textContent = f(a);
+  $("hbv").textContent = f(b);
+  $("hgv").textContent = f(g);
+  const H = 12,
+    w = hw(X, a, b, g),
+    w0 = Math.max(0, n - 48),
+    rm = Math.sqrt(sse(w.fit, 12) / (n - 12)),
+    mp = mape(w.fit, 12),
+    fc = Array.from({ length: H }, (_, j) => w.fc(j + 1)),
+    pv = X.slice(n - 12),
+    s1 = sum(fc),
+    s0 = sum(pv),
+    gr = pc(s1, s0),
+    pk = fc.indexOf(Math.max(...fc)),
+    lw = fc.indexOf(Math.min(...fc)),
+    corte = n - w0;
+  mk("c5", L(n + H).slice(w0), [
+    {
+      label: "Observado",
+      data: [...X, ...Array(H).fill(null)].slice(w0),
+      borderColor: TX,
+      borderWidth: 1.5,
+    },
+    {
+      label: "Holt–Winters (ajuste y pronóstico punteado)",
+      data: [...w.fit.slice(0, n), ...fc].slice(w0),
+      borderColor: AC,
+      borderWidth: 3,
+      segment: { borderDash: (c) => (c.p1DataIndex >= corte ? [5, 4] : undefined) },
+    },
+  ]);
+  $("k5").innerHTML = kp("Pronóstico próximos 12 meses", f(s1) + " M");
+  $("i5a").innerHTML =
+    `<p>La línea azul muestra el pronóstico de un paso adelante sobre los datos observados y, en punteado, los 12 meses siguientes. El total pronosticado es ${f(Math.abs(gr))}% ${gr >= 0 ? "mayor" : "menor"} que el de los últimos 12 meses y usa el patrón mensual estimado por el modelo. No incorpora hechos posteriores a ${lab(n - 1)}.</p>`;
+  mk(
+    "c5b",
+    Array.from({ length: H }, (_, j) => MES[(n + j) % 12]),
+    [
+      { type: "bar", label: "Últimos 12 meses (real)", data: pv, backgroundColor: "#8fa1b3" },
+      { type: "bar", label: "Próximos 12 meses (pronóstico)", data: fc, backgroundColor: AC },
+    ],
+    "Millones de pasajeros",
+  );
+  $("t5").innerHTML =
+    "<table><tr><th>Mes pronosticado</th><th>X̂ (M)</th><th>Mismo mes, año anterior</th><th>Variación</th></tr>" +
+    fc
+      .map(
+        (v, j) =>
+          `<tr><td>${lab(n + j)}</td><td><b>${f(v, 2)}</b></td><td>${f(pv[j], 2)}</td><td>${sg(pc(v, pv[j]))}%</td></tr>`,
+      )
+      .join("") +
+    "</table>";
+  $("i5b").innerHTML =
+    `<p>Se proyectan <b>${f(s1)} millones</b> de pasajeros en los próximos 12 meses. El mes más alto sería <b>${lab(n + pk)}</b> (${f(fc[pk], 2)} M) y el más bajo <b>${lab(n + lw)}</b> (${f(fc[lw], 2)} M). Esto permite anticipar la demanda para planificar la operación y el mantenimiento.</p>`;
+  R.hw = {
+    filas: fc.map((v, j) => ({ mes: lab(n + j), fc: v, pv: pv[j] })),
+    hasta: lab(n - 1),
+    base: lab(0) + " a " + lab(n - 1),
+    a,
+    b,
+    g,
+    mp,
+    rm,
+    l: w.l,
+    sl: w.b,
+    s1,
+    s0,
+    gr,
+    pk: lab(n + pk) + " (" + f(fc[pk], 2) + " M)",
+    lw: lab(n + lw) + " (" + f(fc[lw], 2) + " M)",
+  };
+}
+$("opt").onclick = () => {
+  if (!use("s5") || n < 24) return;
+  const p = grid((a, b, g) => hw(X, a, b, g), 3, 12);
+  $("ha").value = p[0];
+  $("hb").value = p[1];
+  $("hg").value = p[2];
+  rHW();
+};
+
+function rSTL() {
+  const ok = use("s6") && n >= 36;
+  sh("n6", "b6", ok);
+  if (!ok) {
+    delete R.stl;
+    return;
+  }
+  const { T, S, E } = stl(X);
+  const lb = L(n),
+    ex = Math.max(0, 1 - vr(E) / vr(X)),
+    ord = E.map((_, i) => i)
+      .sort((p, q) => Math.abs(E[q]) - Math.abs(E[p]))
+      .slice(0, 6);
+  [
+    ["Serie", X, "#8fa1b3"],
+    ["Tendencia", T, AC],
+    ["Estacional", S, "#2a8fbd"],
+    ["Residuo", E, "#d9730d"],
+  ].forEach((q, i) =>
+    mk(
+      "d" + i,
+      lb,
+      [
+        {
+          label: q[0],
+          data: q[1],
+          borderColor: q[2],
+          showLine: i < 3,
+          pointRadius: i == 3 ? 2 : 0,
+          backgroundColor: q[2],
+        },
+      ],
+      q[0],
+    ),
+  );
+  $("k6").innerHTML =
+    kp("Variación explicada por T y S", f(ex * 100) + "%") +
+    kp("Tendencia al inicio", f(T[0], 2) + " M") +
+    kp("Tendencia al final", f(T[n - 1], 2) + " M");
+  const u = S.slice(n - 12),
+    im = u.indexOf(Math.max(...u)),
+    il = u.indexOf(Math.min(...u)),
+    mes = (j) => lab(n - 12 + j),
+    tot = sum(E.map((v) => v * v)),
+    porA = {};
+  E.forEach((v, i) => (porA[yr(i)] = (porA[yr(i)] || 0) + (v * v) / tot));
+  const pa = Object.keys(porA).sort((p, q) => porA[q] - porA[p])[0];
+  $("i6").innerHTML =
+    `<p><b>Tendencia.</b> ${trendTxt(T, 0, n - 1)}</p><p><b>Estacionalidad.</b> La STL permite que el patrón cambie poco a poco con los años. En los últimos 12 meses el efecto más alto corresponde a ${mes(im)} (${sg(u[im] * 1000)} mil) y el más bajo a ${mes(il)} (${sg(u[il] * 1000)} mil).</p><p><b>Residuo.</b> La tendencia y la estacionalidad explican el ${f(ex * 100)}% de la variación de la serie.${ex < 0.99 && porA[pa] > 0.5 ? ` El ${f(porA[pa] * 100)}% de la suma de residuos al cuadrado se concentra en ${pa}.` : ""} Se usa la versión robusta, que reduce el peso de los meses extraordinarios para que no deformen el patrón estacional y queden sobre todo en el residuo. La tendencia puede absorber una parte de una caída prolongada.</p>`;
+  $("t6").innerHTML =
+    "<table><tr><th>Mes</th><th>Observado (M)</th><th>Esperado T + S (M)</th><th>Residuo (M)</th></tr>" +
+    ord
+      .map(
+        (i) =>
+          `<tr><td>${lab(i)}</td><td>${f(X[i], 2)}</td><td>${f(T[i] + S[i], 2)}</td><td><b>${sg(E[i], 2)}</b></td></tr>`,
+      )
+      .join("") +
+    '</table><p class="sub">Los 6 meses con mayor residuo en valor absoluto.</p>';
+  R.stl = {
+    tt: trendTxt(T, 0, n - 1),
+    est: u.map((v, j) => ({ mes: mes(j), v })),
+    atip: ord.map((i) => ({ mes: lab(i), x: X[i], e: T[i] + S[i], r: E[i] })),
+    conc: ex < 0.99 && porA[pa] > 0.5 ? { y: pa, p: porA[pa] } : null,
+    base: lab(0) + " a " + lab(n - 1),
+    ex,
+    t0: T[0],
+    t1: T[n - 1],
+    an: ord.slice(0, 3).map((i) => lab(i) + " (" + sg(E[i], 2) + " M)"),
+  };
+}
+
+function copiar(id, src, yt) {
+  if (!$(id) || !CH[src]) return;
+  const d = CH[src].config.data;
+  mk(
+    id,
+    [...d.labels],
+    d.datasets.map((s) => ({ ...s, data: [...s.data] })),
+    yt,
+  );
+}
+function rSum() {
+  [rMA, rTrend, rHW].forEach((fn) => {
+    try {
+      fn();
+    } catch (e) {
+      console.error(e);
+    }
+  });
+  const { ma: m, tr: t, hw: h } = R,
+    cd = (c, l, v) => `<div class="k" style="--c:var(--${c})"><span>${l}</span><b>${v}</b></div>`,
+    bl = (c, ti, tx) => `<div class="blk" style="--c:var(--${c})"><h3>${ti}</h3>${tx}</div>`,
+    tabla = (cab, filas) =>
+      `<div class="sc"><table><tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr>${filas.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`,
+    graf = (id) => `<div class="ch"><canvas id="${id}"></canvas></div>`,
+    sin = "<p>Sin datos suficientes. Revisa la tabla de datos de esta sección.</p>",
+    mil = (v) => (Math.round(v * 1000) < 0 ? "−" : "+") + f(Math.abs(v) * 1000);
+  let est = null;
+  if (m) {
+    const o = m.S.map((_, i) => i).sort((a, b) => m.S[b] - m.S[a]),
+      par = (a, b) => `${MES[a]} (${mil(m.S[a])} mil) y ${MES[b]} (${mil(m.S[b])} mil)`,
+      junto = (a, b) =>
+        Math.abs(m.S[a] - m.S[b]) < 0.02 * m.avg ? ", con una diferencia pequeña entre ambos" : "";
+    est = {
+      altos: par(o[0], o[1]) + junto(o[0], o[1]),
+      bajos: par(o[11], o[10]) + junto(o[11], o[10]),
+      a: `${MES[o[0]]} y ${MES[o[1]]}`,
+      b: `${MES[o[11]]} y ${MES[o[10]]}`,
+    };
+  }
+  const ancho = t && t.hi - t.yh > 0.25 * Math.abs(t.yh);
+
+  const sDes = m
+    ? `<p>De ${m.base} (${m.n} meses) se transportaron <b>${f(m.total)} millones</b> de pasajeros, con un promedio de ${f(m.avg, 2)} millones por mes. El mes más alto fue ${m.mx} y el más bajo${m.z.length ? " con operación" : ""} ${m.mn}.${m.z.length ? ` No hubo pasajeros en ${m.z.join(", ")}.` : ""}</p>
+<h4>Pasajeros por año</h4>${tabla(
+        ["Año", "Pasajeros (M)", "Variación anual"],
+        m.anual.map((a, i) => {
+          const p = m.anual[i - 1];
+          return [
+            a.y + (a.k < 12 ? ` (${a.k} meses)` : ""),
+            f(a.t, 2),
+            p && a.k == 12 && p.k == 12 && p.t > 0 ? sg(pc(a.t, p.t)) + "%" : "—",
+          ];
+        }),
+      )}
+<h4>Tendencia</h4><p>${m.tt}</p>${graf("rc1")}
+<h4>Índices estacionales (miles de pasajeros sobre o bajo la tendencia)</h4>${tabla(MES, [m.S.map(mil)])}${graf("rc2")}
+<p><b>Interpretación:</b> los meses con índice más alto son ${est.altos}. Los más bajos son ${est.bajos}.${m.exc ? ` Meses anormales indicados: ${m.anom}. Por la media móvil 2×12, los índices excluyen los valores de ${m.exc}.` : " Los índices usan todos los meses disponibles."}</p>`
+    : sin;
+
+  const sInf = t
+    ? `<p>Modelo: <b>Ŷ<sub>t</sub> = ${t.b0 < 0 ? "−" : ""}${f(Math.abs(t.b0), 4)} ${t.b1 >= 0 ? "+" : "−"} ${f(Math.abs(t.b1), 4)}·t</b>, con t = año − ${t.y0 - 1} y Ŷ en millones de pasajeros.</p>
+${tabla(
+  ["Indicador", "Valor"],
+  [
+    ["Años usados", `${t.k}${t.exIn.length ? " (excluidos: " + t.exIn.join(", ") + ")" : ""}`],
+    ["Pendiente (M por año)", sg(t.b1)],
+    ["Coeficiente de determinación R²", f(t.r2 * 100) + "%"],
+    ["Error estándar residual", f(t.s, 2) + " M"],
+    [`Estimación para ${t.x}`, f(t.yh, 2) + " M"],
+    ["Intervalo de predicción 95%", `${f(t.lo, 2)} a ${f(t.hi, 2)} M`],
+  ],
+)}
+<h4>Proyección de los próximos 5 años</h4>${tabla(
+        ["Año", "Estimación (M)", "Límite inferior", "Límite superior"],
+        t.proy.map((p) => [p.v, f(p.y, 2), f(p.lo, 2), f(p.hi, 2)]),
+      )}${graf("rc3")}
+<p><b>Interpretación:</b> en promedio, cada año el modelo estima ${t.b1 >= 0 ? "un aumento" : "una disminución"} de ${f(Math.abs(t.b1), 2)} millones de pasajeros, y la recta explica el ${f(t.r2 * 100)}% de la variación entre los años usados.${ancho ? " El intervalo de predicción es muy amplio, por lo que la cifra puntual debe usarse con mucha cautela." : ""}${t.exIn.length ? ` Con todos los años, la pendiente sería ${sg(t.b1all, 2)} M por año y el R² ${f(t.r2all * 100)}%.` : ""}</p>`
+    : sin;
+
+  const sPre = h
+    ? `<p>Constantes de suavizamiento: α = ${f(h.a)} (nivel), β = ${f(h.b)} (tendencia) y γ = ${f(h.g)} (estacionalidad). Error de ajuste sobre datos ya observados, desde el segundo año: <b>MAPE ${f(h.mp)}%</b> (error porcentual medio) y <b>RMSE ${f(h.rm, 2)} M</b>. No miden por sí solos la precisión de los pronósticos futuros.</p>
+<h4>Pronóstico de los próximos 12 meses</h4>${tabla(["Mes", "Pronóstico (M)", "Mismo mes, año anterior (M)", "Variación"], [...h.filas.map((r) => [r.mes, f(r.fc, 2), f(r.pv, 2), r.pv > 0 ? sg(pc(r.fc, r.pv)) + "%" : "—"]), ["<b>Total</b>", `<b>${f(h.s1, 2)}</b>`, `<b>${f(h.s0, 2)}</b>`, `<b>${sg(h.gr)}%</b>`]])}${graf("rc4")}
+<p><b>Interpretación:</b> se proyectan ${f(h.s1)} millones de pasajeros, ${f(Math.abs(h.gr))}% ${h.gr >= 0 ? "más" : "menos"} que en los 12 meses anteriores. El mes más alto sería ${h.pk} y el más bajo ${h.lw}.</p>`
+    : sin;
+
+  const con = [];
+  if (m) {
+    con.push(m.tt);
+    con.push(
+      `Según las medias móviles, la demanda estacional es más alta en ${est.a} y más baja en ${est.b}.`,
+    );
+  }
+  if (t)
+    con.push(
+      `La tendencia lineal estima ${sg(t.b1, 2)} millones de pasajeros por año; para ${t.x}, ${f(t.yh)} M (intervalo de ${f(t.lo)} a ${f(t.hi)} M).`,
+    );
+  if (h)
+    con.push(
+      `Holt–Winters proyecta ${f(h.s1)} M para los 12 meses posteriores a ${h.hasta} (${sg(h.gr)}%), con el máximo en ${h.pk} y el mínimo en ${h.lw}.`,
+    );
+  const dec = [];
+  if (m || h)
+    dec.push(
+      `<b>Capacidad:</b> prever mayor demanda.${m ? ` Meses altos según los índices estacionales: ${est.a}.` : ""}${h ? ` Máximo pronosticado: ${h.pk}.` : ""}`,
+    );
+  if (m || h)
+    dec.push(
+      `<b>Mantenimiento:</b> evaluar programarlo cuando la demanda es menor, junto con criterios técnicos de la operación.${m ? ` Meses bajos según los índices estacionales: ${est.b}.` : ""}${h ? ` Mínimo pronosticado: ${h.lw}.` : ""}`,
+    );
+  if (h || t)
+    dec.push(
+      "<b>Seguimiento:</b> comparar cada mes los datos reales con el pronóstico y recalcular cuando haya información nueva.",
+    );
+  const lista = (a) => (a.length ? `<ul>${a.map((x) => `<li>${x}</li>`).join("")}</ul>` : sin);
+
+  $("sm").innerHTML =
+    `<div class="rp"><div class="kp">${m ? cd("verde", "Pasajeros acumulados", f(m.total) + " M") : ""}${t ? cd("amar", "Cambio anual estimado", sg(t.b1, 2) + " M por año") : ""}${h ? cd("nara", "Pronóstico próximos 12 meses", f(h.s1) + " M") : ""}</div>
+${bl("verde", "1. Análisis descriptivo", sDes)}${bl("amar", "2. Análisis inferencial", sInf)}${bl("nara", "3. Análisis predictivo", sPre)}${bl("rojo", "4. Conclusiones", lista(con))}${bl("mora", "5. Uso para la toma de decisiones", lista(dec))}</div>`;
+  if (m) {
+    copiar("rc1", "c3");
+    copiar("rc2", "c3b", "Miles de pasajeros");
+  }
+  if (t) {
+    mode = "a";
+    copiar("rc3", "c2");
+  }
+  mode = "m";
+  if (h) copiar("rc4", "c5");
+}
+
+["ha", "hb", "hg"].forEach((i) => ($(i).oninput = rHW));
+/* 2014: los datos oficiales empiezan en mayo */
+/* ===== DATOS DE EJEMPLO, CHIPS Y NAVEGACIÓN ===== */
+const D2014 = [
+  null,
+  null,
+  null,
+  null,
+  48561,
+  1073900,
+  1180418,
+  886149,
+  1425036,
+  1864398,
+  1840987,
+  3222294,
+];
+const PRE = {
+  s2: {
+    y: 2014,
+    v: [...D2014, ...RAW.flat()],
+    d: "Datos de Mi Teleférico: pasajeros mensuales de mayo de 2014 a diciembre de 2025. La tendencia usa el total anual de cada año completo, por eso 2014 (8 meses) se muestra pero no entra en el cálculo; además se excluyen 2020 y 2021 por la pandemia, como en el Ejemplo 4.1.",
+  },
+  s3: {
+    y: 2015,
+    v: RAW.flat(),
+    d: "Datos de Mi Teleférico: pasajeros mensuales 2015–2025 (132 meses, datos completos hasta diciembre de 2025).",
+  },
+  s5: {
+    y: 2022,
+    v: RAW.slice(7).flat(),
+    d: "Datos de Mi Teleférico: pasajeros mensuales 2022–2025, con tendencia creciente y estacionalidad anual tras la recuperación.",
+  },
+  s6: {
+    y: 2015,
+    v: RAW.flat(),
+    d: "Datos de Mi Teleférico: serie completa 2015–2025 (132 meses); STL robusta con período 12 y ventana estacional 7.",
+  },
+};
+const RN = { s2: rTrend, s3: rMA, s5: rHW, s6: rSTL, s7: rSum };
+$("am").innerHTML = MES.map((m, j) => `<option value="${j}">${m}</option>`).join("");
+$("am").value = 2;
+function chips() {
+  $("chips").innerHTML = [...ANOM]
+    .sort((a, b) => a - b)
+    .map(
+      (c) =>
+        `<button type="button" class="g" data-c="${c}" aria-label="Quitar ${nomClave(c)}">${nomClave(c)} ×</button>`,
+    )
+    .join("");
+}
+Object.keys(PRE).forEach((k) => {
+  const q = PRE[k];
+  $("dp_" + k).innerHTML =
+    `<div class="dp"><b>Datos de esta sección (pasajeros por mes)</b><p class="sub">${q.d} Escribe en las celdas o pega valores copiados de Excel (se llenan mes a mes desde la celda seleccionada). Usa 0 si no hubo operación y deja vacíos solo ${k == "s2" ? "los meses sin datos al inicio del primer año o al final" : "los meses finales sin datos"}.</p><div class="gd"><table><thead><tr><th>Año</th>${MES.map((m) => `<th>${m}</th>`).join("")}${k == "s2" ? "<th>Total anual</th>" : ""}</tr></thead><tbody id="gb_${k}"></tbody></table></div><div id="e_${k}" class="msg" role="status"></div><button id="g_${k}">Calcular</button> <button class="g" id="a_${k}">+ Añadir año</button> <button class="g" id="q_${k}">Quitar último año</button> <button class="g" id="v0_${k}">Vaciar tabla</button> <button class="g" id="r_${k}">Datos actuales de Mi Teleférico</button></div>`;
+  const rs = () => {
+      if (k == "s3") {
+        ANOM = new Set(ANOM0);
+        chips();
+      }
+      llenar(k, q.y, q.v);
+    },
+    pend = () => aviso(k, "Hay cambios sin calcular: pulsa «Calcular».", "av"),
+    tb = $("gb_" + k),
+    deshacer = (t, fn) => {
+      aviso(k, t, "av");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "g";
+      b.textContent = "Deshacer";
+      b.onclick = () => {
+        fn();
+        anios(k);
+        totales(k);
+        pend();
+      };
+      $("e_" + k).append(" ", b);
+    };
+  rs();
+  $("g_" + k).onclick = () => RN[k]();
+  $("r_" + k).onclick = () => {
+    rs();
+    RN[k]();
+  };
+  $("a_" + k).onclick = () => {
+    fila(k);
+    anios(k);
+    totales(k);
+    const c = celdas(k);
+    c[c.length - 12].focus();
+    pend();
+  };
+  $("q_" + k).onclick = () => {
+    if (tb.rows.length < 2) return aviso(k, "La tabla necesita al menos un año.", "av");
+    const u = tb.rows[tb.rows.length - 1];
+    const a = Number($("y_" + k).value) + tb.rows.length - 1;
+    u.remove();
+    deshacer(`Se quitó el año ${a}. Pulsa «Calcular».`, () => tb.appendChild(u));
+  };
+  $("v0_" + k).onclick = () => {
+    const antes = [...tb.rows];
+    llenar(k, Number($("y_" + k).value) || q.y, []);
+    deshacer("Se vació la tabla.", () => tb.replaceChildren(...antes));
+  };
+  tb.addEventListener("input", (e) => {
+    if (e.target.id == "y_" + k) anios(k);
+    totales(k);
+    pend();
+  });
+  tb.addEventListener("change", (e) => {
+    const c = e.target.closest("td input");
+    if (c) {
+      const x = valor(c.value);
+      if (x != null && !Number.isNaN(x)) c.value = miles(x);
+    }
+  });
+  tb.addEventListener("paste", (e) => pegar(k, e));
+  tb.addEventListener("keydown", (e) => {
+    const c = e.target.closest("td input");
+    if (!c) return;
+    const d = { Enter: 12, ArrowDown: 12, ArrowUp: -12 }[e.key];
+    if (d) {
+      e.preventDefault();
+      celdas(k)[celdas(k).indexOf(c) + d]?.focus();
+    }
+  });
+});
+$("ex").oninput = $("px").oninput = rTrend;
+$("aadd").onclick = () => {
+  const a = Number($("ay").value);
+  if (!Number.isInteger(a) || a < 1900 || a > 2200) {
+    $("aex").textContent = "Escribe un año válido.";
+    return;
+  }
+  ANOM.add(a * 12 + +$("am").value);
+  chips();
+  rMA();
+};
+$("chips").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  ANOM.delete(+b.dataset.c);
+  chips();
+  rMA();
+};
+function nav(k) {
+  document.querySelectorAll("main section").forEach((x) => x.classList.toggle("act", x.id == k));
+  document.querySelectorAll("aside a").forEach((x) => x.classList.toggle("on", x.hash == "#" + k));
+  scrollTo(0, 0);
+  RN[k]();
+}
+document.querySelectorAll("aside a").forEach(
+  (x) =>
+    (x.onclick = (e) => {
+      e.preventDefault();
+      nav(x.hash.slice(1));
+    }),
+);
+nav(RN[location.hash.slice(1)] ? location.hash.slice(1) : "s3");
+</script>
+
+<!-- ===== REPORTE EN PDF ===== -->
+<script>
+/* Reporte en PDF: usa los resultados de la sección 5 (descriptivo, inferencial, predictivo y conclusiones) */
+(() => {
+  const box = document.createElement("div");
+  /* Gráfica en imagen con colores claros, aunque la página esté en modo oscuro */
+  let figs = [];
+  function imagen(src, yt) {
+    const d = CH[src].config.data,
+      c = document.createElement("canvas");
+    c.width = 1000;
+    c.height = 370;
+    const col = (v) =>
+      v === AC ? "#12507f" : v === TX ? "#1b2a3a" : Array.isArray(v) ? v.map(col) : v;
+    const ds = d.datasets.map((s) => ({
+      ...s,
+      data: [...s.data],
+      borderColor: col(s.borderColor),
+      backgroundColor: col(s.backgroundColor),
+    }));
+    const eje = { ticks: { color: "#42526a", font: { size: 13 } }, grid: { color: "#dde5ee" } };
+    const g = new Chart(c, {
+      type: "line",
+      data: { labels: [...d.labels], datasets: ds },
+      options: {
+        responsive: false,
+        animation: false,
+        devicePixelRatio: 2,
+        plugins: {
+          legend: {
+            display: ds.length > 1,
+            labels: { color: "#1b2a3a", boxWidth: 16, font: { size: 13 } },
+          },
+          tooltip: { enabled: false },
+        },
+        scales: {
+          y: {
+            ...eje,
+            title: {
+              display: true,
+              text: yt || "Millones de pasajeros",
+              color: "#42526a",
+              font: { size: 13 },
+            },
+          },
+          x: { ...eje, ticks: { ...eje.ticks, maxTicksLimit: 12 } },
+        },
+      },
+    });
+    const b = document.createElement("canvas");
+    b.width = c.width;
+    b.height = c.height;
+    const x = b.getContext("2d");
+    x.fillStyle = "#fff";
+    x.fillRect(0, 0, b.width, b.height);
+    x.drawImage(c, 0, 0);
+    g.destroy();
+    figs.push({ w: b.width, h: b.height, d: atob(b.toDataURL("image/jpeg", 0.92).split(",")[1]) });
+    return figs.length - 1;
+  }
+  function armar() {
+    const { ma: m, tr: t, hw: h } = R;
+    let nt = 0,
+      nf = 0;
+    const tabla = (titulo, cab, filas, cls = "", total = false) =>
+      `<div class="${filas.length <= 16 ? "tw" : ""}"><table class="${cls}"><thead><tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${filas.map((r, i) => `<tr${total && i == filas.length - 1 ? ' class="tt"' : ""}>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table><div class="tc"><b>Tabla ${++nt}.</b> ${titulo}</div></div>`;
+    const fig = (titulo, src, yt) =>
+      `<figure><img data-i="${imagen(src, yt)}"><figcaption><b>Figura ${++nf}.</b> ${titulo}</figcaption></figure>`;
+    const mil = (v) => (Math.round(v * 1000) < 0 ? "−" : "+") + f(Math.abs(v) * 1000),
+      num = (v, d = 2) => (v < 0 ? "−" : "") + f(Math.abs(v), d);
+    const o = m.S.map((_, i) => i).sort((a, b) => m.S[b] - m.S[a]),
+      mes = (i) => `${MES[i]} (${mil(m.S[i])} mil)`;
+    const completos = m.anual.filter((a) => a.k == 12),
+      may = completos.reduce((p, a) => (a.t > p.t ? a : p), completos[0]),
+      men = completos.reduce((p, a) => (a.t < p.t ? a : p), completos[0]);
+    const ancho = t.hi - t.yh > 0.25 * Math.abs(t.yh),
+      fuera = t.exIn.length ? t.exIn.join(" y ") : "";
+    const ult = h.filas[h.filas.length - 1].mes,
+      anioHW = +h.filas[0].mes.split(" ")[1],
+      comparable = h.filas[0].mes.startsWith("Ene") && t.x === anioHW,
+      dif = comparable ? pc(h.s1, t.yh) : 0;
+    const res = t.obs
+      .filter((r) => !t.ex.includes(r.a))
+      .map((r) => {
+        const e = t.b0 + t.b1 * r.t;
+        return [r.a, r.t, f(r.v), f(e), sg(r.v - e)];
+      });
+    const hoy = new Date().toLocaleDateString("es-BO", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+
+    return `<div class="enc"><h1>Mi Teleférico: reporte de análisis de afluencia de pasajeros</h1><p>Modelos de regresión de series de tiempo · Caso de estudio: La Paz – El Alto</p><p>Generado el ${hoy}</p></div>
+
+<h2>Resumen general</h2>
+<p>Este reporte reúne los resultados de tres análisis sobre la cantidad de pasajeros transportados: <b>descriptivo</b> (qué ocurrió), <b>inferencial</b> (cuál es el crecimiento anual promedio y con qué incertidumbre) y <b>predictivo</b> (qué se espera en los próximos 12 meses). Las cifras corresponden a los datos cargados en la página al momento de generarlo.</p>
+<div class="kpi"><div style="--c:#2e9e5b"><span>Pasajeros acumulados</span><b>${f(m.total)} M</b></div><div style="--c:#f2b705"><span>Cambio anual estimado</span><b>${sg(t.b1)} M por año</b></div><div style="--c:#f08a1c"><span>Pronóstico próximos 12 meses</span><b>${f(h.s1)} M</b></div></div>
+${tabla(
+  "Datos y método de cada análisis (M = millones de pasajeros).",
+  ["Análisis", "Datos usados", "Método"],
+  [
+    ["Descriptivo", `${m.base} (${m.n} meses)`, "Media móvil 2×12 e índices estacionales"],
+    [
+      "Inferencial",
+      `Totales anuales ${t.base}${fuera ? ", sin " + fuera : ""}`,
+      "Tendencia lineal por mínimos cuadrados",
+    ],
+    ["Predictivo", h.base, "Holt–Winters aditivo"],
+  ],
+)}
+
+<h2 style="--c:#2e9e5b">1. Análisis descriptivo</h2>
+<p>En el período ${m.base} se transportaron <b>${f(m.total)} millones</b> de pasajeros, con un promedio de ${f(m.avg)} millones por mes. El mes con mayor afluencia fue ${m.mx} y el de menor afluencia${m.z.length ? " con operación" : ""}, ${m.mn}.${m.z.length ? ` No se registraron pasajeros en ${m.z.join(", ")}.` : ""}</p>
+<h3>1.1 Evolución anual</h3>
+${completos.length > 1 ? `<p>Entre los años completos, el total más alto corresponde a ${may.y} (${f(may.t)} M) y el más bajo a ${men.y} (${f(men.t)} M).</p>` : ""}
+${tabla(
+  "Pasajeros por año y variación respecto al año anterior.",
+  ["Año", "Pasajeros (M)", "Variación anual"],
+  m.anual.map((a, i) => {
+    const p = m.anual[i - 1];
+    return [
+      a.y + (a.k < 12 ? ` (${a.k} meses)` : ""),
+      f(a.t),
+      p && a.k == 12 && p.k == 12 && p.t > 0 ? sg(pc(a.t, p.t)) + "%" : "—",
+    ];
+  }),
+)}
+<h3>1.2 Tendencia</h3>
+<p>La media móvil 2×12 promedia cada mes con los seis anteriores y los seis posteriores (los extremos pesan la mitad), lo que elimina el efecto estacional. ${m.tt} Por la ventana que requiere, no hay valores en los 6 primeros ni en los 6 últimos meses.</p>
+${fig("Serie mensual y tendencia (media móvil 2×12).", "c3")}
+<h3>1.3 Patrón estacional</h3>
+<p>El índice estacional indica cuántos pasajeros por encima o por debajo de la tendencia registra habitualmente cada mes.${m.exc ? ` Se indicaron como meses anormales: ${m.anom}. Por la media móvil 2×12, los índices excluyen los valores de ${m.exc}.` : " Los índices usan todos los valores disponibles."}</p>
+${tabla("Índices estacionales ajustados (miles de pasajeros).", MES, [m.S.map(mil)], "ix")}
+${fig("Índice estacional por mes.", "c3b", "Miles de pasajeros")}
+<p>Los índices más altos son los de ${mes(o[0])}, ${mes(o[1])} y ${mes(o[2])}. Los más bajos son los de ${mes(o[11])}, ${mes(o[10])} y ${mes(o[9])}. La distancia entre el mes más alto y el más bajo es de ${f((m.S[o[0]] - m.S[o[11]]) * 1000)} mil pasajeros. Describen el comportamiento típico y no garantizan lo que ocurrirá en un año en particular.</p>
+
+<h2 style="--c:#f2b705">2. Análisis inferencial</h2>
+<p>Se ajustó una recta a los totales anuales: <b>Ŷ<sub>t</sub> = ${num(t.b0, 4)} ${t.b1 >= 0 ? "+" : "−"} ${f(Math.abs(t.b1), 4)}·t</b>, donde t = año − ${t.y0 - 1} y Ŷ se expresa en millones de pasajeros.${fuera ? ` Se excluyeron del ajuste los años ${fuera}.` : ""}</p>
+${tabla(
+  "Indicadores del modelo de tendencia lineal.",
+  ["Indicador", "Valor"],
+  [
+    ["Años usados", t.k],
+    ["Pendiente (M por año)", sg(t.b1)],
+    ["Intervalo de confianza 95% de la pendiente", `${num(t.ci[0])} a ${num(t.ci[1])} M por año`],
+    ["Coeficiente de determinación R²", f(t.r2 * 100) + "%"],
+    ["Error estándar residual", f(t.s) + " M"],
+    [`Estimación para ${t.x}`, f(t.yh) + " M"],
+    [`Intervalo de predicción 95% para ${t.x}`, `${num(t.lo)} a ${num(t.hi)} M`],
+  ],
+)}
+<h3>2.1 Interpretación</h3>
+<p>En promedio, el modelo estima ${t.b1 >= 0 ? "un aumento" : "una disminución"} de ${f(Math.abs(t.b1))} millones de pasajeros por año. ${t.sig ? `Al 95% de confianza, la pendiente es distinta de cero, por lo que hay evidencia de una tendencia ${t.b1 >= 0 ? "creciente" : "decreciente"} (bajo los supuestos del modelo).` : "Al 95% de confianza no se puede afirmar que la pendiente sea distinta de cero."} La recta explica el ${f(t.r2 * 100)}% de la variación entre los años usados; el resto se debe a factores que una sola línea no recoge.${t.exIn.length ? ` Con todos los años, la pendiente sería ${sg(t.b1all)} M por año y el R² ${f(t.r2all * 100)}%.` : ""}</p>
+${tabla("Totales anuales observados frente a los estimados por la recta (millones).", ["Año", "t", "Observado", "Estimado", "Residuo"], res)}
+<h3>2.2 Proyección</h3>
+${tabla(
+  "Proyección de los próximos 5 años con intervalo de predicción del 95% (millones).",
+  ["Año", "Estimación", "Límite inferior", "Límite superior"],
+  t.proy.map((p) => [p.v, f(p.y), num(p.lo), num(p.hi)]),
+)}
+${fig("Totales anuales, recta ajustada e intervalo de predicción.", "c2")}
+<p>${ancho ? "El intervalo de predicción es muy amplio, por lo que la cifra puntual debe leerse con mucha cautela. " : ""}El intervalo supone errores independientes y aproximadamente normales, y que el crecimiento promedio observado se mantiene. Su amplitud aumenta al alejarse de los datos.</p>
+
+<h2 style="--c:#f08a1c">3. Análisis predictivo</h2>
+<p>El método de Holt–Winters aditivo actualiza mes a mes el nivel, la tendencia y la estacionalidad de la serie. Se usaron las constantes α = ${f(h.a)} (nivel), β = ${f(h.b)} (tendencia) y γ = ${f(h.g)} (estacionalidad).</p>
+${tabla(
+  "Estado final y error de ajuste del modelo.",
+  ["Indicador", "Valor"],
+  [
+    [`Nivel a ${h.hasta}`, f(h.l) + " M por mes"],
+    ["Pendiente final", sg(h.sl * 1000) + " mil por mes"],
+    ["MAPE (error porcentual absoluto medio)", f(h.mp) + "%"],
+    ["RMSE (raíz del error cuadrático medio)", f(h.rm) + " M"],
+  ],
+)}
+<p>Los errores comparan cada dato observado, desde el segundo año, con su pronóstico de un paso adelante. En promedio la desviación fue de ${f(h.mp)}%. Estas medidas describen el ajuste a datos ya conocidos y no garantizan la misma precisión a futuro.</p>
+<h3>3.1 Pronóstico de los próximos 12 meses</h3>
+${tabla("Pronóstico mensual frente al mismo mes del año anterior (millones).", ["Mes", "Pronóstico", "Año anterior", "Variación"], [...h.filas.map((r) => [r.mes, f(r.fc), f(r.pv), r.pv > 0 ? sg(pc(r.fc, r.pv)) + "%" : "—"]), ["Total", f(h.s1), f(h.s0), sg(h.gr) + "%"]], "", true)}
+${fig("Serie observada, ajuste y pronóstico (línea punteada).", "c5")}
+<p>Se proyectan <b>${f(h.s1)} millones</b> de pasajeros hasta ${ult}, ${f(Math.abs(h.gr))}% ${h.gr >= 0 ? "más" : "menos"} que en los 12 meses anteriores. El valor mensual más alto sería ${h.pk} y el más bajo ${h.lw}.${comparable ? ` Para ${t.x}, este total difiere ${f(Math.abs(dif))}% de la estimación de la tendencia lineal (${f(t.yh)} M).` : ""}</p>
+
+<h2 style="--c:#d93a35">4. Conclusiones</h2>
+<ul><li>${m.tt}</li><li>Según los índices estacionales, la afluencia es habitualmente más alta en ${MES[o[0]]} y ${MES[o[1]]}, y más baja en ${MES[o[11]]} y ${MES[o[10]]}.</li><li>La tendencia lineal estima ${sg(t.b1)} millones de pasajeros por año. Para ${t.x} calcula ${f(t.yh)} M, con un intervalo de predicción de ${num(t.lo)} a ${num(t.hi)} M.</li><li>Holt–Winters proyecta ${f(h.s1)} M para los 12 meses posteriores a ${h.hasta} (${sg(h.gr)}%), con el máximo en ${h.pk} y el mínimo en ${h.lw}.</li></ul>
+
+<h2>Alcance y limitaciones</h2>
+<ul><li>Los datos son totales mensuales; no permiten analizar días, horarios ni líneas por separado.</li><li>Las proyecciones suponen que el comportamiento observado continuará y no incorporan hechos externos, como cambios en el servicio, nuevas líneas o interrupciones extraordinarias.</li><li>Si se cargan datos nuevos o se modifican los parámetros, los resultados cambian y conviene generar otro reporte.</li></ul>`;
+  }
+
+  /* Escritor de PDF propio: texto y tablas vectoriales, gráficas en JPEG; no necesita otras librerías */
+  const W = [
+      null,
+      [
+        278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556,
+        556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722,
+        722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722,
+        667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556,
+        556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500,
+        500, 334, 260, 334, 584, 761, 556, 0, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333,
+        1000, 0, 611, 0, 0, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 0, 500,
+        667, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400,
+        584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667,
+        667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778,
+        778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889,
+        500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611,
+        556, 556, 556, 556, 500, 556, 500,
+      ],
+      [
+        278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556,
+        556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722,
+        722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722,
+        667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611,
+        611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556,
+        500, 389, 280, 389, 584, 761, 556, 0, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333,
+        1000, 0, 611, 0, 0, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 0, 500,
+        667, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400,
+        584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722,
+        722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778,
+        778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889,
+        556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611,
+        611, 611, 611, 611, 556, 611, 556,
+      ],
+      null,
+      [
+        250, 333, 555, 500, 500, 1000, 833, 278, 333, 333, 500, 570, 250, 333, 250, 278, 500, 500,
+        500, 500, 500, 500, 500, 500, 500, 500, 333, 333, 570, 570, 570, 500, 930, 722, 667, 722,
+        722, 667, 611, 778, 778, 389, 500, 778, 667, 944, 722, 778, 611, 778, 722, 556, 667, 722,
+        722, 1000, 722, 722, 667, 333, 278, 333, 581, 500, 333, 500, 556, 444, 556, 444, 333, 500,
+        556, 278, 333, 556, 278, 833, 556, 500, 556, 556, 444, 389, 333, 556, 500, 722, 500, 500,
+        444, 394, 220, 394, 520, 761, 500, 0, 333, 500, 500, 1000, 500, 500, 333, 1000, 556, 333,
+        1000, 0, 667, 0, 0, 333, 333, 500, 500, 350, 500, 1000, 333, 1000, 389, 333, 722, 0, 444,
+        722, 250, 333, 500, 500, 500, 500, 220, 500, 333, 747, 300, 500, 570, 333, 747, 333, 400,
+        570, 300, 300, 333, 556, 540, 250, 333, 300, 330, 500, 750, 750, 750, 500, 722, 722, 722,
+        722, 722, 722, 1000, 722, 667, 667, 667, 667, 389, 389, 389, 389, 722, 722, 778, 778, 778,
+        778, 778, 570, 778, 722, 722, 722, 722, 722, 611, 556, 500, 500, 500, 500, 500, 500, 722,
+        444, 444, 444, 444, 444, 278, 278, 278, 278, 500, 556, 500, 500, 500, 500, 500, 570, 500,
+        556, 556, 556, 556, 500, 556, 500,
+      ],
+    ],
+    PW = 612,
+    PH = 792,
+    M = 48,
+    AN = PW - 2 * M,
+    FIN = PH - 52;
+  const ESP = {
+      "€": 128,
+      ˆ: 136,
+      "‘": 145,
+      "’": 146,
+      "“": 147,
+      "”": 148,
+      "•": 149,
+      "–": 150,
+      "—": 151,
+      "−": 150,
+    },
+    GR = { α: ["a", 631], β: ["b", 549], γ: ["g", 411] };
+  const byte = (ch) => ESP[ch] ?? (ch.charCodeAt(0) < 256 ? ch.charCodeAt(0) : 63),
+    ancho = (s, f, t) =>
+      ([...s].reduce(
+        (p, ch) =>
+          p +
+          (GR[ch]
+            ? GR[ch][1]
+            : ch == "Ŷ"
+              ? W[f][57]
+              : ch == "²"
+                ? 362
+                : W[f][byte(ch) - 32] || 556),
+        0,
+      ) *
+        t) /
+      1000;
+  const esc = (s) =>
+    [...s]
+      .map((ch) => {
+        const c = byte(ch);
+        return c == 40 || c == 41 || c == 92
+          ? "\\" + String.fromCharCode(c)
+          : String.fromCharCode(c);
+      })
+      .join("");
+  const n2 = (v) => +v.toFixed(2),
+    rgb = (h) => [1, 3, 5].map((i) => n2(parseInt(h.slice(i, i + 2), 16) / 255)).join(" ");
+  function crear() {
+    const pags = [];
+    let o, y;
+    const nueva = () => {
+      o = [];
+      pags.push(o);
+      y = M;
+    };
+    nueva();
+    const rect = (x, yy, w, h, c) =>
+      o.push(`${rgb(c)} rg ${n2(x)} ${n2(PH - yy - h)} ${n2(w)} ${n2(h)} re f`);
+    const marco = (x, yy, w, h, c = "#c9d4df") =>
+      o.push(`${rgb(c)} RG .5 w ${n2(x)} ${n2(PH - yy - h)} ${n2(w)} ${n2(h)} re S`);
+    /* Escribe una cadena; las letras griegas usan la fuente Symbol y Ŷ lleva el acento superpuesto */
+    function txt(s, x, yy, f, t, c) {
+      const put = (str, fn, xx, dy = 0) =>
+        o.push(`BT /F${fn} ${t} Tf ${rgb(c)} rg ${n2(xx)} ${n2(PH - yy + dy)} Td (${str}) Tj ET`);
+      s.split(/([αβγŶ²])/)
+        .filter(Boolean)
+        .forEach((p) => {
+          if (GR[p]) put(GR[p][0], 3, x);
+          else if (p == "²")
+            o.push(
+              `BT /F${f} ${n2(t * 0.65)} Tf ${rgb(c)} rg ${n2(x)} ${n2(PH - yy + t * 0.34)} Td (2) Tj ET`,
+            );
+          else if (p == "Ŷ") {
+            put("Y", f, x);
+            put(esc("ˆ"), f, x + (ancho("Y", f, t) - ancho("ˆ", f, t)) / 2, t * 0.22);
+          } else put(esc(p), f, x);
+          x += ancho(p, f, t);
+        });
+    }
+    /* Párrafo con negritas y subíndices */
+    function lineas(el, t, w, base) {
+      const pal = [];
+      let act = null;
+      (function rec(nodo, b, sub) {
+        nodo.childNodes.forEach((h) => {
+          if (h.nodeType == 3) {
+            h.textContent.split(/(\s+)/).forEach((s) => {
+              if (!s) return;
+              if (/^\s+$/.test(s)) {
+                act = null;
+                return;
+              }
+              if (!act) {
+                act = { p: [], w: 0 };
+                pal.push(act);
+              }
+              const f = b ? 2 : base,
+                tt = sub ? t * 0.72 : t,
+                a = ancho(s, f, tt);
+              act.p.push({ s, f, t: tt, dy: sub ? t * 0.22 : 0, w: a });
+              act.w += a;
+            });
+          } else rec(h, b || h.nodeName == "B", sub || h.nodeName == "SUB");
+        });
+      })(el, false, false);
+      const esp = ancho(" ", base, t),
+        L = [];
+      let l = [],
+        u = 0;
+      pal.forEach((q) => {
+        if (l.length && u + esp + q.w > w) {
+          L.push({ l, u });
+          l = [];
+          u = 0;
+        }
+        u += (l.length ? esp : 0) + q.w;
+        l.push(q);
+      });
+      if (l.length) L.push({ l, u });
+      return { L, esp };
+    }
+    function parrafo(
+      el,
+      { t = 9.5, c = "#1b2a3a", f = 1, x = M, w = AN, just = true, centro = false } = {},
+    ) {
+      const { L, esp } = lineas(el, t, w, f),
+        lh = t * 1.45;
+      return {
+        h: L.length * lh,
+        draw() {
+          L.forEach((r, i) => {
+            const extra =
+              just && i < L.length - 1 && r.l.length > 1 ? (w - r.u) / (r.l.length - 1) : 0;
+            let xx = centro ? x + (w - r.u) / 2 : x;
+            r.l.forEach((q) => {
+              q.p.forEach((p) => {
+                txt(p.s, xx, y + t + p.dy, p.f, p.t, c);
+                xx += p.w;
+              });
+              xx += esp + extra;
+            });
+            y += lh;
+          });
+        },
+      };
+    }
+    const pon = (b, antes = 0, despues = 5, reserva = 0) => {
+      if (y + antes + b.h + reserva > FIN && y > M) nueva();
+      else if (y > M) y += antes;
+      b.draw();
+      y += despues;
+    };
+    function tabla(div) {
+      const tb = div.querySelector("table"),
+        ix = tb.classList.contains("ix"),
+        t = ix ? 6.8 : 8.2,
+        fh = t + 7,
+        pie = parrafo(div.querySelector(".tc"), {
+          t: 7.8,
+          c: "#5b6b7c",
+          centro: true,
+          just: false,
+        });
+      const filas = [...tb.rows].map((r) => ({
+          tot: r.classList.contains("tt"),
+          c: [...r.cells].map((c) => c.textContent),
+        })),
+        nat = filas[0].c.map(
+          (_, j) =>
+            Math.max(...filas.map((r, i) => ancho(r.c[j], i == 0 || r.tot ? 2 : 1, t))) +
+            (ix ? 3 : 14),
+        ),
+        k = AN / sum(nat),
+        cw = nat.map((v) => v * k);
+      const fila = (r, cab) => {
+        let x = M;
+        r.c.forEach((s, j) => {
+          if (cab || r.tot) rect(x, y, cw[j], fh, cab ? "#e4eef8" : "#f2f6fa");
+          marco(x, y, cw[j], fh);
+          const f = cab || r.tot ? 2 : 1,
+            a = ancho(s, f, t),
+            xx = cab || ix ? x + (cw[j] - a) / 2 : j == 0 ? x + 5 : x + cw[j] - 5 - a;
+          txt(s, xx, y + fh - 4.6, f, t, cab ? "#0f2d4a" : "#1b2a3a");
+          x += cw[j];
+        });
+        if (cab) rect(M, y + fh - 1, AN, 1.2, "#12507f");
+        y += fh;
+      };
+      const total = filas.length * fh + pie.h + 4,
+        junta = filas.length <= 17;
+      return {
+        h: junta ? total : fh * 4,
+        draw() {
+          filas.forEach((r, i) => {
+            if (i && y + fh > FIN) {
+              nueva();
+              fila(filas[0], true);
+            }
+            fila(r, i == 0);
+          });
+          y += 4;
+          pon(pie, 0, 0);
+        },
+      };
+    }
+    function figura(el, figs) {
+      const k = +el.querySelector("img").dataset.i,
+        im = figs[k],
+        h = (AN * im.h) / im.w,
+        pie = parrafo(el.querySelector("figcaption"), {
+          t: 7.8,
+          c: "#5b6b7c",
+          centro: true,
+          just: false,
+        });
+      return {
+        h: h + 4 + pie.h,
+        draw() {
+          o.push(`q ${AN} 0 0 ${n2(h)} ${M} ${n2(PH - y - h)} cm /I${k} Do Q`);
+          marco(M, y, AN, h, "#d5dee8");
+          y += h + 4;
+          pie.draw();
+        },
+      };
+    }
+    function bloque(el, figs) {
+      const nombre = el.nodeName,
+        color = (el.getAttribute("style") || "").match(/#[0-9a-f]{6}/i)?.[0] || "#12507f";
+      if (el.classList.contains("enc")) {
+        const [h1, ...ps] = el.children,
+          a = parrafo(h1, { t: 18, f: 4, c: "#0f2d4a", just: false }),
+          bs = ps.map((p) => parrafo(p, { t: 9.5, c: "#5b6b7c", just: false }));
+        return {
+          b: {
+            h: a.h + sum(bs.map((b) => b.h)) + 12,
+            draw() {
+              a.draw();
+              y += 3;
+              bs.forEach((b) => b.draw());
+              y += 5;
+              ["#d93a35", "#f2b705", "#2e9e5b", "#7b3fa0", "#f08a1c", "#1f4fa3", "#3aa9e0"].forEach(
+                (c, i) => rect(M + (i * AN) / 7, y, AN / 7 + 0.3, 3.5, c),
+              );
+              y += 4;
+            },
+          },
+          a: 0,
+          d: 6,
+        };
+      }
+      if (nombre == "H2") {
+        const p = parrafo(el, { t: 13.5, f: 4, c: "#0f2d4a", just: false });
+        return {
+          b: {
+            h: p.h + 3,
+            draw() {
+              p.draw();
+              rect(M, y, AN, 1.6, color);
+              y += 3;
+            },
+          },
+          a: 12,
+          d: 7,
+          tit: true,
+        };
+      }
+      if (nombre == "H3")
+        return {
+          b: parrafo(el, { t: 10.5, f: 2, c: "#12507f", just: false }),
+          a: 7,
+          d: 4,
+          tit: true,
+        };
+      if (nombre == "FIGURE") return { b: figura(el, figs), a: 5, d: 7 };
+      if (nombre == "UL") {
+        const its = [...el.children].map((li) => parrafo(li, { x: M + 14, w: AN - 14 }));
+        return {
+          lista: its.map((p) => ({
+            h: p.h,
+            draw() {
+              txt("•", M + 3, y + 9.5, 1, 9.5, "#1b2a3a");
+              p.draw();
+            },
+          })),
+        };
+      }
+      if (el.classList.contains("kpi")) {
+        const q = [...el.children],
+          w = (AN - 16) / q.length;
+        return {
+          b: {
+            h: 40,
+            draw() {
+              q.forEach((d, i) => {
+                const x = M + i * (w + 8);
+                marco(x, y, w, 40);
+                rect(x, y, 3.5, 40, d.getAttribute("style").match(/#[0-9a-f]{6}/i)[0]);
+                txt(d.querySelector("span").textContent, x + 11, y + 14, 1, 8, "#5b6b7c");
+                txt(d.querySelector("b").textContent, x + 11, y + 31, 2, 13, "#1b2a3a");
+              });
+              y += 40;
+            },
+          },
+          a: 4,
+          d: 8,
+        };
+      }
+      if (el.querySelector("table")) return { b: tabla(el), a: 3, d: 8 };
+      return { b: parrafo(el), a: 0, d: 6 };
+    }
+    return {
+      generar(raiz, figs) {
+        const bs = [...raiz.children].map((e) => bloque(e, figs));
+        bs.forEach((q, i) => {
+          if (q.lista) return q.lista.forEach((b) => pon(b, 0, 4));
+          /* un título nunca queda solo al final de una página */
+          let res = 0;
+          if (q.tit)
+            for (let j = i + 1; j < bs.length; j++) {
+              const s = bs[j];
+              res += q.d + (s.lista ? s.lista[0].h : s.b.h + s.a);
+              if (!s.tit) break;
+            }
+          pon(q.b, q.a, q.d, res);
+        });
+        pags.forEach((p, i) => {
+          o = p;
+          txt("Mi Teleférico · Reporte de resultados", M, PH - 26, 1, 7.5, "#5b6b7c");
+          const s = `Página ${i + 1} de ${pags.length}`;
+          txt(s, PW - M - ancho(s, 1, 7.5), PH - 26, 1, 7.5, "#5b6b7c");
+        });
+        /* Estructura del archivo */
+        const obj = [],
+          add = (s) => obj.push(s),
+          cat = add(""),
+          raizP = add(""),
+          fu = ["Helvetica", "Helvetica-Bold", "Symbol", "Times-Bold"].map((f) =>
+            add(
+              `<</Type/Font/Subtype/Type1/BaseFont/${f}${f == "Symbol" ? "" : "/Encoding/WinAnsiEncoding"}>>`,
+            ),
+          );
+        const imgs = figs.map((m) =>
+          add(
+            `<</Type/XObject/Subtype/Image/Width ${m.w}/Height ${m.h}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${m.d.length}>>\nstream\n${m.d}\nendstream`,
+          ),
+        );
+        const recursos = `<</Font<<${fu.map((n, i) => `/F${i + 1} ${n} 0 R`).join("")}>>/XObject<<${imgs.map((n, i) => `/I${i} ${n} 0 R`).join("")}>>>>`;
+        const hojas = pags.map((p) => {
+          const s = p.join("\n"),
+            c = add(`<</Length ${s.length}>>\nstream\n${s}\nendstream`);
+          return add(
+            `<</Type/Page/Parent ${raizP} 0 R/MediaBox[0 0 ${PW} ${PH}]/Resources ${recursos}/Contents ${c} 0 R>>`,
+          );
+        });
+        obj[cat - 1] = `<</Type/Catalog/Pages ${raizP} 0 R/Lang(es)>>`;
+        obj[raizP - 1] =
+          `<</Type/Pages/Count ${hojas.length}/Kids[${hojas.map((n) => n + " 0 R").join(" ")}]>>`;
+        const info = add(
+          `<</Title(${esc("Mi Teleférico: reporte de análisis de afluencia de pasajeros")})>>`,
+        );
+        let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+        const pos = obj.map((s, i) => {
+            const p = out.length;
+            out += `${i + 1} 0 obj\n${s}\nendobj\n`;
+            return p;
+          }),
+          x = out.length;
+        out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${pos.map((p) => String(p).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size ${obj.length + 1}/Root ${cat} 0 R/Info ${info} 0 R>>\nstartxref\n${x}\n%%EOF`;
+        return Uint8Array.from(out, (c) => c.charCodeAt(0));
+      },
+    };
+  }
+  const msg = $("dlm");
+  $("dlr").onclick = () => {
+    const b = $("dlr");
+    b.disabled = true;
+    msg.textContent = "";
+    try {
+      nav("s7");
+      const faltan = [
+        ["ma", "descriptivo"],
+        ["tr", "inferencial"],
+        ["hw", "predictivo"],
+      ]
+        .filter((q) => !R[q[0]])
+        .map((q) => q[1]);
+      if (faltan.length) {
+        msg.textContent =
+          "No se puede generar el reporte. Revisa los datos del análisis " +
+          faltan.join(", ") +
+          ".";
+        return;
+      }
+      figs = [];
+      box.innerHTML = armar();
+      const d = new Date(),
+        p = (v) => String(v).padStart(2, "0"),
+        url = URL.createObjectURL(
+          new Blob([crear().generar(box, figs)], { type: "application/pdf" }),
+        ),
+        a = document.createElement("a");
+      a.href = url;
+      a.download = `Reporte_Mi_Teleferico_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (e) {
+      console.error(e);
+      msg.textContent = "No se pudo generar el reporte. Recarga la página e inténtalo de nuevo.";
+    } finally {
+      b.disabled = false;
+    }
+  };
+})();
+</script>
+</body>
+</html>
